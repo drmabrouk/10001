@@ -12,7 +12,7 @@ $current_user_gov = get_user_meta(get_current_user_id(), 'sm_governorate', true)
     <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom: 30px; flex-wrap: wrap; gap: 20px;">
         <div>
             <h2 style="margin:0; font-weight:800; color:var(--sm-dark-color);">قسم فروع النقابة</h2>
-            <p style="margin:5px 0 0 0; color:#64748b; font-size:13px;">إدارة التواجد الجغرافي، اللجان، والرسوم المالية الخاصة بالفروع.</p>
+            <p style="margin:5px 0 0 0; color:#64748b; font-size:13px;">إدارة التواجد الجغرافي واللجان الخاصة بالفروع.</p>
         </div>
         <div style="display: flex; gap: 10px;">
             <button onclick="smOpenPrintCustomizer('branches')" class="sm-btn" style="background: #4a5568; width: auto; height: 42px; padding: 0 20px;"><span class="dashicons dashicons-printer"></span> طباعة مخصصة</button>
@@ -28,8 +28,6 @@ $current_user_gov = get_user_meta(get_current_user_id(), 'sm_governorate', true)
         $stat_items = [
             ['label' => 'إجمالي الفروع', 'value' => $mgmt_stats['total_branches'], 'icon' => 'dashicons-location', 'color' => '#3182ce'],
             ['label' => 'الأعضاء (كافة الفروع)', 'value' => $mgmt_stats['total_members'], 'icon' => 'dashicons-admin-users', 'color' => '#38a169'],
-            ['label' => 'تصاريح مزاولة المهنة', 'value' => $mgmt_stats['total_practice_licenses'], 'icon' => 'dashicons-id-alt', 'color' => '#e67e22'],
-            ['label' => 'تراخيص المنشآت', 'value' => $mgmt_stats['total_facility_licenses'], 'icon' => 'dashicons-building', 'color' => '#e53e3e'],
         ];
         foreach ($stat_items as $s):
             $icon = $s['icon']; $label = $s['label']; $value = $s['value']; $color = $s['color'];
@@ -70,7 +68,6 @@ $current_user_gov = get_user_meta(get_current_user_id(), 'sm_governorate', true)
         <?php else: foreach($branches as $b):
             $is_hidden = !($b->is_active ?? 1);
             $can_edit = $can_manage_all || ($current_user_gov === $b->slug);
-            $b_stats = SM_DB_Finance::get_statistics(['governorate' => $b->slug]);
         ?>
             <div class="sm-branch-card-complex"
                  data-name="<?php echo esc_attr($b->name); ?>"
@@ -108,18 +105,10 @@ $current_user_gov = get_user_meta(get_current_user_id(), 'sm_governorate', true)
                         <?php endif; ?>
                     </div>
 
-                    <div style="background: #f8fafc; border-radius: 12px; padding: 15px; margin-bottom: 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; border: 1px solid #edf2f7;">
+                    <div style="background: #f8fafc; border-radius: 12px; padding: 15px; margin-bottom: 20px; display: grid; grid-template-columns: 1fr; gap: 10px; border: 1px solid #edf2f7;">
                         <div style="text-align: center;">
                             <div style="font-size: 9px; color: #94a3b8; font-weight: 700; margin-bottom: 2px;">أعضاء</div>
-                            <div style="font-size: 13px; font-weight: 800; color: var(--sm-dark-color);"><?php echo number_format($b_stats['total_members']); ?></div>
-                        </div>
-                        <div style="text-align: center; border-right: 1px solid #e2e8f0; border-left: 1px solid #e2e8f0;">
-                            <div style="font-size: 9px; color: #94a3b8; font-weight: 700; margin-bottom: 2px;">تراخيص</div>
-                            <div style="font-size: 13px; font-weight: 800; color: var(--sm-dark-color);"><?php echo number_format($b_stats['total_practice_licenses']); ?></div>
-                        </div>
-                        <div style="text-align: center;">
-                            <div style="font-size: 9px; color: #94a3b8; font-weight: 700; margin-bottom: 2px;">منشآت</div>
-                            <div style="font-size: 13px; font-weight: 800; color: var(--sm-dark-color);"><?php echo number_format($b_stats['total_facility_licenses']); ?></div>
+                            <div style="font-size: 13px; font-weight: 800; color: var(--sm-dark-color);"><?php echo number_format(SM_DB::count_members(['governorate' => $b->slug])); ?></div>
                         </div>
                     </div>
                 </div>
@@ -156,9 +145,7 @@ $current_user_gov = get_user_meta(get_current_user_id(), 'sm_governorate', true)
 
         <div style="display:flex; background:#f8fafc; border-bottom:1px solid #e2e8f0; padding:0 20px;">
             <button class="sm-branch-tab-btn active" onclick="smSwitchBranchTab('basic', this)">البيانات الأساسية</button>
-            <button class="sm-branch-tab-btn" onclick="smSwitchBranchTab('banking', this)">البيانات البنكية</button>
             <button class="sm-branch-tab-btn" onclick="smSwitchBranchTab('visibility', this)">الخصوصية والظهور</button>
-            <button class="sm-branch-tab-btn" onclick="smSwitchBranchTab('finance', this)">الرسوم والخدمات</button>
             <button class="sm-branch-tab-btn" onclick="smSwitchBranchTab('location', this); smInitMap();">الموقع الجغرافي</button>
         </div>
 
@@ -192,21 +179,6 @@ $current_user_gov = get_user_meta(get_current_user_id(), 'sm_governorate', true)
                     <div class="sm-form-group"><label class="sm-label">اللجان المنبثقة (فصل بفاصلة):</label><input type="text" name="committees" class="sm-input"></div>
                 </div>
 
-                <!-- Banking -->
-                <div id="sm-branch-tab-banking" class="sm-branch-tab-content" style="display:none;">
-                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
-                        <div class="sm-form-group"><label class="sm-label">اسم البنك:</label><input type="text" name="bank_name" class="sm-input"></div>
-                        <div class="sm-form-group"><label class="sm-label">رقم الآيبان (IBAN):</label><input type="text" name="bank_iban" class="sm-input"></div>
-                        <div class="sm-form-group"><label class="sm-label">انستا باي (Instapay):</label><input type="text" name="instapay_id" class="sm-input"></div>
-                        <div class="sm-form-group"><label class="sm-label">المحفظة الإلكترونية:</label><input type="text" name="digital_wallet" class="sm-input"></div>
-                    </div>
-                    <h5 style="margin:20px 0 15px 0; font-weight:800;">طرق الدفع المفعلة:</h5>
-                    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px;">
-                        <label class="sm-check-label"><input type="checkbox" name="payment_methods[]" value="cash"> نقدى / يدوي</label>
-                        <label class="sm-check-label"><input type="checkbox" name="payment_methods[]" value="transfer"> تحويل بنكي</label>
-                        <label class="sm-check-label"><input type="checkbox" name="payment_methods[]" value="wallet"> محفظة إلكترونية</label>
-                    </div>
-                </div>
 
                 <!-- Visibility -->
                 <div id="sm-branch-tab-visibility" class="sm-branch-tab-content" style="display:none;">
@@ -228,23 +200,6 @@ $current_user_gov = get_user_meta(get_current_user_id(), 'sm_governorate', true)
                     </div>
                 </div>
 
-                <!-- Fees -->
-                <div id="sm-branch-tab-finance" class="sm-branch-tab-content" style="display:none;">
-                    <div style="background:#ebf8ff; border:1px solid #bee3f8; padding:20px; border-radius:12px; margin-bottom:25px;">
-                        <h5 style="margin:0 0 10px 0; color:#2b6cb0; font-weight:800;">تخصيص الرسوم المالية للفرع</h5>
-                        <p style="margin:0; font-size:13px; color:#2c5282;">اترك الحقل فارغاً لاستخدام السعر الموحد. القيم هنا ستطبق فقط على أعضاء هذا الفرع.</p>
-                    </div>
-                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
-                        <?php
-                        $fees_labels = ['membership_new' => 'انضمام عضوية', 'membership_renewal' => 'تجديد سنوي', 'license_new' => 'ترخيص مزاولة', 'license_renewal' => 'تجديد ترخيص', 'license_penalty' => 'غرامة تأخير', 'test_entry_fee' => 'رسوم اختبارات'];
-                        foreach ($fees_labels as $fk => $fl): ?>
-                            <div class="sm-form-group">
-                                <label class="sm-label"><?php echo $fl; ?>:</label>
-                                <input type="number" name="fees[<?php echo $fk; ?>]" class="sm-input sm-fee-input" placeholder="السعر الموحد">
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
 
                 <!-- Geolocation -->
                 <div id="sm-branch-tab-location" class="sm-branch-tab-content" style="display:none;">
@@ -318,10 +273,6 @@ window.smEditBranch = function(b) {
     f.email.value = b.email || '';
     f.address.value = b.address || '';
     f.committees.value = b.committees || '';
-    f.bank_name.value = b.bank_name || '';
-    f.bank_iban.value = b.bank_iban || '';
-    f.instapay_id.value = b.instapay_id || '';
-    f.digital_wallet.value = b.digital_wallet || '';
     f.is_active.checked = (b.is_active != 0);
     f.logo_url.value = b.logo_url || '';
     f.latitude.value = b.latitude || '';
@@ -333,21 +284,6 @@ window.smEditBranch = function(b) {
         document.getElementById('sm_branch_logo_placeholder').style.display = 'none';
     }
 
-    // Payment Methods
-    if (b.payment_methods) {
-        const methods = JSON.parse(b.payment_methods);
-        f.querySelectorAll('input[name="payment_methods[]"]').forEach(cb => cb.checked = methods.includes(cb.value));
-    }
-
-    // Fees
-    document.querySelectorAll('.sm-fee-input').forEach(input => input.value = '');
-    if (b.fees) {
-        const fees = JSON.parse(b.fees);
-        for (const [k, v] of Object.entries(fees)) {
-            const input = f.querySelector(`[name="fees[${k}]"]`);
-            if (input) input.value = v;
-        }
-    }
 
     document.getElementById('sm-branch-modal-title').innerText = 'تعديل بيانات: ' + b.name;
     smSwitchBranchTab('basic', document.querySelector('.sm-branch-tab-btn'));
@@ -388,7 +324,7 @@ window.smViewBranchDetailedPage = function(id) {
     .then(res => {
         if (res.success && res.data && res.data.branch) {
             const b = res.data.branch;
-            const s = res.data.stats || { total_members: 0, total_revenue: 0 };
+            const s = res.data.stats || { total_members: 0 };
             let html = `
                 <div style="display:grid; grid-template-columns: 280px 1fr; gap:40px;">
                     <div style="text-align:center;">
@@ -397,9 +333,8 @@ window.smViewBranchDetailedPage = function(id) {
                         <span class="sm-badge sm-badge-high" style="margin-top:10px;">فرع رسمي معتمد</span>
                     </div>
                     <div>
-                        <div class="sm-card-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom:30px;">
+                        <div class="sm-card-grid" style="grid-template-columns: 1fr; margin-bottom:30px;">
                             <div class="sm-stat-card-modern"><div class="sm-stat-card-info"><div class="sm-stat-card-label">الأعضاء المسجلين</div><div class="sm-stat-card-value">${s.total_members || 0}</div></div></div>
-                            <div class="sm-stat-card-modern"><div class="sm-stat-card-info"><div class="sm-stat-card-label">إيرادات المحافظة</div><div class="sm-stat-card-value">${s.total_revenue || 0} ج.م</div></div></div>
                         </div>
                         <h4 style="border-bottom:2px solid #f1f5f9; padding-bottom:10px; margin-bottom:20px;">معلومات التواصل والمقر</h4>
                         <div style="display:grid; gap:12px; font-size:14px;">

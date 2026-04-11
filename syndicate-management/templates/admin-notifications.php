@@ -28,9 +28,6 @@ $design = get_option('sm_email_design_settings', [
 
 $templates = [
     'membership_renewal' => 'تجديد العضوية السنوية',
-    'license_practice' => 'تجديد تصريح المزاولة',
-    'license_facility' => 'تجديد ترخيص المنشأة',
-    'payment_reminder' => 'تنبيه المتأخرات المالية',
     'welcome_activation' => 'رسالة الترحيب والتفعيل',
     'admin_alert' => 'التنبيهات الإدارية العامة'
 ];

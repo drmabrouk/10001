@@ -8,9 +8,7 @@
             </div>
             <select id="sm-doc-category" class="sm-select" style="width: 150px;" onchange="smLoadDocuments()">
                 <option value="">كافة التصنيفات</option>
-                <option value="licenses">التراخيص</option>
                 <option value="certificates">الشهادات</option>
-                <option value="receipts">إيصالات السداد</option>
                 <option value="other">مستندات أخرى</option>
             </select>
         </div>
@@ -36,9 +34,7 @@
             <div class="sm-form-group">
                 <label class="sm-label">التصنيف:</label>
                 <select name="category" class="sm-select" required>
-                    <option value="licenses">تراخيص</option>
                     <option value="certificates">شهادات ومؤهلات</option>
-                    <option value="receipts">إيصالات مالية</option>
                     <option value="other">أخرى</option>
                 </select>
             </div>
@@ -108,7 +104,7 @@ function smLoadDocuments() {
                 return;
             }
             let html = '';
-            const catNames = { licenses: 'ترخيص', certificates: 'شهادة', receipts: 'إيصال', other: 'أخرى' };
+            const catNames = { certificates: 'شهادة', other: 'أخرى' };
             res.data.forEach(doc => {
                 const isPdf = doc.file_type.includes('pdf');
                 const icon = isPdf ? 'dashicons-pdf' : 'dashicons-format-image';

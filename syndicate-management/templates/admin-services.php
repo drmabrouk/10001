@@ -58,7 +58,6 @@ $all_requests = $is_official ? SM_DB::get_service_requests() : [];
                         <p style="font-size: 13px; color: #64748b; line-height: 1.6; margin-bottom: 20px; flex: 1;"><?php echo esc_html($s->description); ?></p>
 
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 15px; border-top: 1px solid #f1f5f9;">
-                            <div style="font-weight: 700; color: var(--sm-primary-color);"><?php echo $s->fees > 0 ? number_format($s->fees, 2) . ' ج.م' : 'خدمة مجانية'; ?></div>
                             <?php if ($is_official): ?>
                                 <div style="display: flex; gap: 5px;">
                                     <button class="sm-btn sm-btn-outline" style="padding: 5px 10px; font-size: 11px;" onclick='editService(<?php echo esc_attr(json_encode($s)); ?>)'>تعديل</button>
@@ -92,18 +91,16 @@ $all_requests = $is_official ? SM_DB::get_service_requests() : [];
                     <tr>
                         <th>الخدمة</th>
                         <th>التصنيف</th>
-                        <th>الرسوم</th>
                         <th>إجراءات</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (empty($deleted_services)): ?>
-                        <tr><td colspan="4" style="text-align: center; padding: 30px;">لا توجد خدمات محذوفة حالياً.</td></tr>
+                        <tr><td colspan="3" style="text-align: center; padding: 30px;">لا توجد خدمات محذوفة حالياً.</td></tr>
                     <?php else: foreach ($deleted_services as $ds): ?>
                         <tr>
                             <td><strong><?php echo esc_html($ds->name); ?></strong></td>
                             <td><?php echo esc_html($ds->category); ?></td>
-                            <td><?php echo number_format($ds->fees, 2); ?> ج.م</td>
                             <td>
                                 <div style="display: flex; gap: 5px;">
                                     <button onclick="restoreService(<?php echo $ds->id; ?>)" class="sm-btn" style="width: auto; padding: 5px 15px; background: #38a169;">استعادة</button>
@@ -173,8 +170,6 @@ $all_requests = $is_official ? SM_DB::get_service_requests() : [];
                             'pending' => 'قيد الانتظار',
                             'under_review' => 'قيد المراجعة الفنية',
                             'processing' => 'جاري التنفيذ',
-                            'awaiting_payment' => 'بانتظار السداد',
-                            'payment_verified' => 'تم تأكيد الدفع',
                             'approved' => 'مكتمل / معتمد',
                             'issued' => 'تم إصدار المستند',
                             'delivered' => 'تم التسليم للعضو',
@@ -185,7 +180,7 @@ $all_requests = $is_official ? SM_DB::get_service_requests() : [];
                         ];
                         foreach ($target_requests as $r):
                             $status_label = $union_statuses[$r->status] ?? $r->status;
-                            $status_class = in_array($r->status, ['approved', 'issued', 'delivered', 'payment_verified']) ? 'sm-badge-high' : (in_array($r->status, ['rejected', 'cancelled']) ? 'sm-badge-urgent' : 'sm-badge-low');
+                            $status_class = in_array($r->status, ['approved', 'issued', 'delivered']) ? 'sm-badge-high' : (in_array($r->status, ['rejected', 'cancelled']) ? 'sm-badge-urgent' : 'sm-badge-low');
 
                             // Get member details for better display
                             $m_gov = SM_Settings::get_governorates()[$r->governorate] ?? $r->governorate;
@@ -206,7 +201,6 @@ $all_requests = $is_official ? SM_DB::get_service_requests() : [];
                                 </td>
                                 <td>
                                     <div style="font-weight: 700;"><?php echo esc_html($r->service_name); ?></div>
-                                    <div style="font-size: 10px; color: #38a169; font-weight: 700;"><?php echo number_format($r->fees_paid, 2); ?> ج.م مسددة</div>
                                 </td>
                                 <td><?php echo date_i18n('j F Y', strtotime($r->created_at)); ?></td>
                                 <td><span class="sm-badge <?php echo $status_class; ?>" style="font-size: 11px; padding: 4px 10px;"><?php echo $status_label; ?></span></td>
@@ -267,7 +261,6 @@ $all_requests = $is_official ? SM_DB::get_service_requests() : [];
             </div>
             <div class="sm-form-group"><label class="sm-label">كود الأيقونة (Dashicons):</label><input name="icon" type="text" class="sm-input" placeholder="dashicons-cloud" value="dashicons-cloud"></div>
             <div class="sm-form-group"><label class="sm-label">وصف الخدمة:</label><textarea name="description" class="sm-textarea" rows="3"></textarea></div>
-            <div class="sm-form-group"><label class="sm-label">الرسوم (0 للمجانية):</label><input name="fees" type="number" step="0.01" class="sm-input" value="0"></div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
                 <div class="sm-form-group">
@@ -306,8 +299,7 @@ $all_requests = $is_official ? SM_DB::get_service_requests() : [];
                         'specialization' => 'التخصص',
                         'phone' => 'رقم الهاتف',
                         'email' => 'البريد الإلكتروني',
-                        'governorate' => 'الفرع',
-                        'facility_name' => 'اسم المنشأة'
+                        'governorate' => 'الفرع'
                     ];
                     foreach ($profile_fields as $key => $label): ?>
                         <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
@@ -329,10 +321,6 @@ $all_requests = $is_official ? SM_DB::get_service_requests() : [];
             <input type="hidden" name="service_id" id="req-service-id">
             <input type="hidden" name="member_id" value="<?php echo $member_id; ?>">
             <div id="dynamic-fields-container"></div>
-            <div style="background: #fffaf0; padding: 30px; border-radius: 8px; border: 1px solid #feebc8; margin-top: 30px; font-size: 13px;">
-                <strong>الرسوم المستحقة: </strong> <span id="req-service-fees"></span>
-                <p style="margin: 5px 0 0 0; color: #744210;">* سيتم إضافة الرسوم إلى حسابك المالي عند اعتماد الطلب.</p>
-            </div>
             <button type="submit" class="sm-btn" style="margin-top: 20px;">تأكيد وتقديم الطلب</button>
         </form>
     </div>
@@ -522,7 +510,6 @@ $all_requests = $is_official ? SM_DB::get_service_requests() : [];
         modal.find('[name="branch"]').val(s.branch || 'all');
         modal.find('[name="icon"]').val(s.icon || 'dashicons-cloud');
         modal.find('[name="description"]').val(s.description);
-        modal.find('[name="fees"]').val(s.fees);
         modal.find('[name="status"]').val(s.status);
         modal.find('[name="requires_login"]').val(s.requires_login);
 
@@ -584,7 +571,6 @@ $all_requests = $is_official ? SM_DB::get_service_requests() : [];
     window.requestService = function(s) {
         $('#req-service-name').text(s.name);
         $('#req-service-id').val(s.id);
-        $('#req-service-fees').text(s.fees > 0 ? s.fees + ' ج.م' : 'مجاناً');
 
         const container = $('#dynamic-fields-container').empty();
 

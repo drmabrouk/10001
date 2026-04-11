@@ -442,28 +442,6 @@ function smLogSecurityAction(msg, type) {
     fetch(ajaxurl + '?action=sm_log_test_action', {method:'POST', body:fd});
 }
 
-function smRequestPromotionTest(currentGrade) {
-    if(!confirm('هل أنت متأكد من رغبتك في طلب اختبار ترقية مهنية؟')) return;
-
-    const fd = new FormData();
-    fd.append('action', 'sm_submit_professional_request');
-    fd.append('request_type', 'promotion_test_' + currentGrade);
-    fd.append('nonce', '<?php echo wp_create_nonce("sm_professional_action"); ?>');
-
-    // Automatically detect member ID if in profile context, otherwise backend will try to match user
-    if (typeof SM_CURRENT_MEMBER_ID !== 'undefined') {
-        fd.append('member_id', SM_CURRENT_MEMBER_ID);
-    }
-
-    fetch(ajaxurl + '?action=sm_submit_professional_request', {method:'POST', body:fd})
-    .then(r=>r.json()).then(res => {
-        if(res.success) {
-            smShowNotification('تم إرسال طلب الاختبار بنجاح للإدارة المختصة.');
-        } else {
-            smHandleAjaxError(res);
-        }
-    }).catch(err => smHandleAjaxError(err));
-}
 
 function smExitTest() {
     if(confirm('هل أنت متأكد من الانسحاب؟ لن يتم حفظ إجاباتك وستخسر محاولة.')) {
@@ -480,31 +458,11 @@ function smExitTest() {
     // Stat Box 1: Members
     $icon = 'dashicons-groups'; $label = 'إجمالي الأعضاء'; $value = number_format($stats['total_members'] ?? 0); $color = '#3182ce'; $url = add_query_arg('sm_tab', 'members');
     include SM_PLUGIN_DIR . 'templates/component-stat-card.php';
-
-    // Stat Box 2: Practice Licenses
-    $icon = 'dashicons-id-alt'; $label = 'تصاريح مزاولة المهنة'; $value = number_format($stats['total_practice_licenses'] ?? 0); $color = '#dd6b20'; $url = add_query_arg('sm_tab', 'practice-licenses');
-    include SM_PLUGIN_DIR . 'templates/component-stat-card.php';
-
-    // Stat Box 3: Facility Licenses
-    $icon = 'dashicons-building'; $label = 'تراخيص المنشآت'; $value = number_format($stats['total_facility_licenses'] ?? 0); $color = '#805ad5'; $url = add_query_arg('sm_tab', 'facility-licenses');
-    include SM_PLUGIN_DIR . 'templates/component-stat-card.php';
-
-    // Stat Box 4: Revenue
-    $icon = 'dashicons-money-alt'; $label = 'إجمالي الإيرادات'; $value = number_format($stats['total_revenue'] ?? 0, 2); $color = '#38a169'; $suffix = 'ج.م'; $url = add_query_arg('sm_tab', 'finance');
-    include SM_PLUGIN_DIR . 'templates/component-stat-card.php';
     ?>
 </div>
 
 
-<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 30px; margin-bottom: 40px;">
-    <!-- Financial Collection Trends -->
-    <div style="background: #fff; padding: 30px; border: 1px solid var(--sm-border-color); border-radius: 12px; box-shadow: var(--sm-shadow);">
-        <h3 style="margin-top:0; font-size: 1.1em; border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">تحصيل الإيرادات (آخر 30 يوم)</h3>
-        <div style="height: 300px; position: relative;">
-            <canvas id="financialTrendsChart"></canvas>
-        </div>
-    </div>
-
+<div style="display: grid; grid-template-columns: 1fr; gap: 30px; margin-bottom: 40px;">
     <!-- Specialization Distribution -->
     <div style="background: #fff; padding: 30px; border: 1px solid var(--sm-border-color); border-radius: 12px; box-shadow: var(--sm-shadow);">
         <h3 style="margin-top:0; font-size: 1.1em; border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">توزيع التخصصات المهنية</h3>
@@ -543,27 +501,6 @@ function smDownloadChart(chartId, fileName) {
         }
 
         const chartOptions = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } };
-
-        // Data for Financial Trends
-        const financialData = <?php echo json_encode($stats['financial_trends']); ?>;
-        const trendLabels = financialData.map(d => d.date);
-        const trendValues = financialData.map(d => d.total);
-
-        new Chart(document.getElementById('financialTrendsChart').getContext('2d'), {
-            type: 'line',
-            data: {
-                labels: trendLabels,
-                datasets: [{
-                    label: 'إجمالي التحصيل اليومي',
-                    data: trendValues,
-                    borderColor: '#38a169',
-                    backgroundColor: 'rgba(56, 161, 105, 0.1)',
-                    fill: true,
-                    tension: 0.4
-                }]
-            },
-            options: chartOptions
-        });
 
         // Data for Specializations
         const specData = <?php

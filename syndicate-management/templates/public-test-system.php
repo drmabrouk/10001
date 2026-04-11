@@ -457,7 +457,7 @@ $survey_nonce = wp_create_nonce('sm_survey_action');
                     <div style="font-size:60px; margin-bottom:20px;">${icon}</div>
                     <h2 style="font-weight:900; color:${color};">${status}</h2>
                     <div style="font-size:20px; font-weight:800; margin:20px 0;">الدرجة النهائية: ${Math.round(d.score)}%</div>
-                    <p style="color:#64748b; max-width:500px; margin:0 auto 30px;">تم تسجيل نتيجتك رسمياً في ملفك النقابي. يمكنك مراجعة الإدارة المختصة لاستكمال إجراءات الترخيص.</p>
+                    <p style="color:#64748b; max-width:500px; margin:0 auto 30px;">تم تسجيل نتيجتك رسمياً في ملفك النقابي. يمكنك مراجعة الإدارة المختصة لمتابعة حالة طلبك.</p>
                     <button onclick="document.exitFullscreen(); location.href='<?php echo home_url('/my-account'); ?>';" class="sm-btn" style="width:200px;">العودة للملف الشخصي</button>
                 `);
                 smGoToStage(4);

@@ -25,7 +25,6 @@ class SM_Backup_Manager {
             'test_questions' => $wpdb->prefix . 'sm_test_questions',
             'survey_responses' => $wpdb->prefix . 'sm_survey_responses',
             'test_assignments' => $wpdb->prefix . 'sm_test_assignments',
-            'payments' => $wpdb->prefix . 'sm_payments',
             'update_requests' => $wpdb->prefix . 'sm_update_requests',
             'services' => $wpdb->prefix . 'sm_services',
             'service_requests' => $wpdb->prefix . 'sm_service_requests',
@@ -40,7 +39,6 @@ class SM_Backup_Manager {
             'ticket_thread' => $wpdb->prefix . 'sm_ticket_thread',
             'alerts' => $wpdb->prefix . 'sm_alerts',
             'alert_views' => $wpdb->prefix . 'sm_alert_views',
-            'professional_requests' => $wpdb->prefix . 'sm_professional_requests',
             'branches' => $wpdb->prefix . 'sm_branches_data'
         ];
     }
@@ -72,9 +70,9 @@ class SM_Backup_Manager {
         $settings_keys = [
             'sm_appearance', 'sm_labels', 'sm_notification_settings', 'sm_syndicate_info',
             'sm_retention_settings', 'sm_professional_grades', 'sm_specializations',
-            'sm_universities', 'sm_faculties', 'sm_departments', 'sm_finance_settings',
+            'sm_universities', 'sm_faculties', 'sm_departments',
             'sm_verify_title', 'sm_verify_desc', 'sm_verify_show_membership',
-            'sm_verify_show_practice', 'sm_verify_show_facility', 'sm_verify_help',
+            'sm_verify_help',
             'sm_verify_accent_color', 'sm_verify_success_msg', 'sm_support_email', 'sm_noreply_email',
             'sm_db_version', 'sm_plugin_version', 'sm_backup_frequency'
         ];

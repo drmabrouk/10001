@@ -610,8 +610,6 @@ class SM_Public {
             update_option('sm_verify_desc', sanitize_text_field($_POST['sm_verify_desc']));
             update_option('sm_verify_help', sanitize_text_field($_POST['sm_verify_help']));
             update_option('sm_verify_show_membership', intval($_POST['sm_verify_show_membership']));
-            update_option('sm_verify_show_practice', intval($_POST['sm_verify_show_practice']));
-            update_option('sm_verify_show_facility', intval($_POST['sm_verify_show_facility']));
             update_option('sm_verify_accent_color', sanitize_hex_color($_POST['sm_verify_accent_color']));
             update_option('sm_verify_success_msg', sanitize_text_field($_POST['sm_verify_success_msg']));
 

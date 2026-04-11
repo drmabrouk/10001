@@ -25,22 +25,18 @@ class Syndicate_Management {
         // Database Layer
         require_once SM_PLUGIN_DIR . 'includes/database/class-sm-db-members.php';
         require_once SM_PLUGIN_DIR . 'includes/database/class-sm-db-services.php';
-        require_once SM_PLUGIN_DIR . 'includes/database/class-sm-db-finance.php';
         require_once SM_PLUGIN_DIR . 'includes/database/class-sm-db-communications.php';
         require_once SM_PLUGIN_DIR . 'includes/database/class-sm-db-education.php';
         require_once SM_PLUGIN_DIR . 'includes/database/class-sm-db-system.php';
         require_once SM_PLUGIN_DIR . 'includes/class-sm-db.php'; // Legacy Wrapper
 
         // Utilities & Shared logic
-        require_once SM_PLUGIN_DIR . 'includes/class-sm-finance.php';
         require_once SM_PLUGIN_DIR . 'includes/class-sm-notifications.php';
 
         // Functional Modules
         require_once SM_PLUGIN_DIR . 'includes/modules/auth/class-sm-auth.php';
         require_once SM_PLUGIN_DIR . 'includes/modules/members/class-sm-member-manager.php';
         require_once SM_PLUGIN_DIR . 'includes/modules/services/class-sm-service-manager.php';
-        require_once SM_PLUGIN_DIR . 'includes/modules/finance/class-sm-finance-manager.php';
-        require_once SM_PLUGIN_DIR . 'includes/modules/licenses/class-sm-license-manager.php';
         require_once SM_PLUGIN_DIR . 'includes/modules/messaging/class-sm-messaging-manager.php';
         require_once SM_PLUGIN_DIR . 'includes/modules/education/class-sm-education-manager.php';
         require_once SM_PLUGIN_DIR . 'includes/modules/system/class-sm-system-manager.php';
@@ -85,8 +81,6 @@ class Syndicate_Management {
             'sm_update_member_photo' => ['SM_Member_Manager', 'ajax_update_member_photo'],
             'sm_submit_update_request_ajax' => ['SM_Member_Manager', 'ajax_submit_update_request_ajax'],
             'sm_process_update_request_ajax' => ['SM_Member_Manager', 'ajax_process_update_request_ajax'],
-            'sm_submit_professional_request' => ['SM_Member_Manager', 'ajax_submit_professional_request'],
-            'sm_process_professional_request' => ['SM_Member_Manager', 'ajax_process_professional_request'],
             'sm_track_membership_request' => ['SM_Auth', 'ajax_track_membership_request'],
             'sm_submit_membership_request_stage3' => ['SM_Member_Manager', 'ajax_submit_membership_request_stage3'],
             'sm_upload_document' => ['SM_Member_Manager', 'ajax_upload_document'],
@@ -110,27 +104,6 @@ class Syndicate_Management {
             'sm_delete_service' => ['SM_Service_Manager', 'ajax_delete_service'],
             'sm_restore_service' => ['SM_Service_Manager', 'ajax_restore_service'],
             'sm_print_service_request' => ['SM_Service_Manager', 'ajax_print_service_request'],
-
-            // Finance Module
-            'sm_record_payment_ajax' => ['SM_Finance_Manager', 'ajax_record_payment'],
-            'sm_delete_transaction_ajax' => ['SM_Finance_Manager', 'ajax_delete_transaction'],
-            'sm_get_member_finance_html' => ['SM_Finance_Manager', 'ajax_get_member_finance_html'],
-            'sm_export_finance_report' => ['SM_Finance_Manager', 'ajax_export_finance_report'],
-            'sm_print_invoice' => ['SM_Finance_Manager', 'ajax_print_invoice'],
-
-            // Licenses Module
-            'sm_update_license_ajax' => ['SM_License_Manager', 'ajax_update_license'],
-            'sm_update_facility_ajax' => ['SM_License_Manager', 'ajax_update_facility'],
-            'sm_soft_delete_facility' => ['SM_License_Manager', 'ajax_soft_delete_facility'],
-            'sm_restore_facility' => ['SM_License_Manager', 'ajax_restore_facility'],
-            'sm_permanent_delete_facility' => ['SM_License_Manager', 'ajax_permanent_delete_facility'],
-            'sm_soft_delete_license' => ['SM_License_Manager', 'ajax_soft_delete_license'],
-            'sm_restore_license' => ['SM_License_Manager', 'ajax_restore_license'],
-            'sm_permanent_delete_license' => ['SM_License_Manager', 'ajax_permanent_delete_license'],
-            'sm_verify_document' => ['SM_License_Manager', 'ajax_verify_document'],
-            'sm_verify_suggest' => ['SM_License_Manager', 'ajax_verify_suggest'],
-            'sm_print_license' => ['SM_License_Manager', 'ajax_print_license'],
-            'sm_print_facility' => ['SM_License_Manager', 'ajax_print_facility'],
 
             // Certificates Module
             'sm_add_certificate' => ['SM_Certificate_Manager', 'ajax_add_certificate'],
@@ -231,7 +204,7 @@ class Syndicate_Management {
         ];
 
         $public_actions = [
-            'sm_ping', 'sm_submit_contact_form', 'sm_verify_document', 'sm_verify_suggest',
+            'sm_ping', 'sm_submit_contact_form',
             'sm_submit_service_request', 'sm_track_service_request',
             'sm_forgot_password_otp', 'sm_reset_password_otp',
             'sm_activate_account_step1', 'sm_activate_account_final',
@@ -304,7 +277,6 @@ class Syndicate_Management {
         $this->loader->add_action('sm_scheduled_backup', 'SM_Backup_Manager', 'handle_scheduled_backup');
 
         $this->loader->add_action('sm_daily_maintenance', 'SM_DB', 'delete_expired_messages');
-        $this->loader->add_action('sm_daily_maintenance', 'SM_DB', 'cleanup_deleted_licenses_and_facilities');
         $this->loader->add_action('sm_daily_maintenance', 'SM_Notifications', 'run_daily_checks');
     }
 

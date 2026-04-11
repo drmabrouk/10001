@@ -454,20 +454,12 @@ class SM_DB_System {
             'address' => sanitize_text_field($data['address']),
             'manager' => sanitize_text_field($data['manager']),
             'description' => sanitize_textarea_field($data['description']),
-            'bank_name' => sanitize_text_field($data['bank_name'] ?? ''),
-            'bank_branch' => sanitize_text_field($data['bank_branch'] ?? ''),
-            'bank_iban' => sanitize_text_field($data['bank_iban'] ?? ''),
-            'bank_local' => sanitize_text_field($data['bank_local'] ?? ''),
-            'digital_wallet' => sanitize_text_field($data['digital_wallet'] ?? ''),
-            'instapay_id' => sanitize_text_field($data['instapay_id'] ?? ''),
             'postal_code' => sanitize_text_field($data['postal_code'] ?? ''),
             'logo_url' => esc_url_raw($data['logo_url'] ?? ''),
             'latitude' => sanitize_text_field($data['latitude'] ?? ''),
             'longitude' => sanitize_text_field($data['longitude'] ?? ''),
-            'payment_methods' => !empty($data['payment_methods']) ? json_encode($data['payment_methods']) : '',
             'privacy_settings' => !empty($data['privacy_settings']) ? json_encode($data['privacy_settings']) : '',
             'committees' => sanitize_text_field($data['committees'] ?? ''),
-            'fees' => !empty($data['fees']) ? json_encode($data['fees']) : null,
             'is_active' => isset($data['is_active']) ? 1 : 0
         ];
 
@@ -507,8 +499,6 @@ class SM_DB_System {
 
         $stats['total_branches'] = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}sm_branches_data WHERE $where_branch", ...$p_branch));
         $stats['total_members'] = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}sm_members WHERE $where_member", ...$p_member));
-        $stats['total_practice_licenses'] = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}sm_members WHERE license_number != '' AND $where_member", ...$p_member));
-        $stats['total_facility_licenses'] = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}sm_members WHERE facility_number != '' AND $where_member", ...$p_member));
 
         return $stats;
     }

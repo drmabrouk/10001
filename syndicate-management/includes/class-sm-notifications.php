@@ -173,10 +173,6 @@ class SM_Notifications {
      * Main entry point for cron maintenance
      */
     public static function run_daily_checks() {
-        self::check_membership_renewals();
-        self::check_license_expirations();
-        self::check_payment_dues();
-
         // Data Integrity Monitoring
         $health = SM_Health_Check::run_all_checks();
         $issues = 0;
@@ -198,101 +194,7 @@ class SM_Notifications {
         }
     }
 
-    private static function check_membership_renewals() {
-        $t = self::get_template('membership_renewal');
-        if (!$t || !$t->is_enabled) {
-            return;
-        }
-        global $wpdb;
-        $cy = date('Y');
-        $ms = $wpdb->get_results($wpdb->prepare("SELECT id FROM {$wpdb->prefix}sm_members WHERE last_paid_membership_year < %d", $cy));
-        foreach ($ms as $m) {
-            if (!self::already_notified($m->id, 'membership_renewal', 25)) {
-                self::send_template_notification($m->id, 'membership_renewal', ['{year}' => $cy]);
 
-                $member_user = SM_DB_Members::get_member_by_id($m->id);
-                if ($member_user && $member_user->wp_user_id) {
-                    $u = get_userdata($member_user->wp_user_id);
-                    if ($u) {
-                        SM_DB::save_alert([
-                            'title' => 'تجديد العضوية السنوية',
-                            'message' => "نحيطكم علماً بقرب موعد انتهاء صلاحية عضويتكم لعام $cy. يرجى التجديد لتجنب الغرامات.",
-                            'severity' => 'warning',
-                            'target_users' => $u->user_login,
-                            'target_url' => home_url('/my-account')
-                        ]);
-                    }
-                }
-            }
-        }
-    }
-
-    private static function check_license_expirations() {
-        $types = ['license_practice', 'license_facility'];
-        global $wpdb;
-        foreach ($types as $type) {
-            $t = self::get_template($type);
-            if (!$t || !$t->is_enabled) {
-                continue;
-            }
-            $tar = date('Y-m-d', strtotime("+{$t->days_before} days"));
-            $f = ($type === 'license_practice') ? 'license_expiration_date' : 'facility_license_expiration_date';
-            $ms = $wpdb->get_results($wpdb->prepare("SELECT id, $f as exp, facility_name FROM {$wpdb->prefix}sm_members WHERE $f = %s", $tar));
-            foreach ($ms as $m) {
-                if (!self::already_notified($m->id, $type, 5)) {
-                    self::send_template_notification($m->id, $type, ['{expiry_date}' => $m->exp, '{facility_name}' => $m->facility_name ?? '']);
-
-                    $member_user = SM_DB_Members::get_member_by_id($m->id);
-                    if ($member_user && $member_user->wp_user_id) {
-                        $u = get_userdata($member_user->wp_user_id);
-                        if ($u) {
-                            $title = ($type === 'license_practice') ? 'تجديد تصريح المزاولة' : 'تجديد ترخيص المنشأة';
-                            $msg = ($type === 'license_practice') ? "ينتهي تصريح مزاولة المهنة الخاص بك في {$m->exp}." : "ينتهي ترخيص منشأة ({$m->facility_name}) في {$m->exp}.";
-                            SM_DB::save_alert([
-                                'title' => $title,
-                                'message' => $msg,
-                                'severity' => 'warning',
-                                'target_users' => $u->user_login,
-                                'target_url' => home_url('/my-account')
-                            ]);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private static function check_payment_dues() {
-        $t = self::get_template('payment_reminder');
-        if (!$t || !$t->is_enabled) {
-            return;
-        }
-        $ms = SM_DB::get_members(['limit' => -1]);
-
-        if (!empty($ms)) {
-            SM_Finance::prefetch_data(array_map(function($m) { return $m->id; }, $ms));
-        }
-
-        foreach ($ms as $m) {
-            $dues = SM_Finance::calculate_member_dues($m);
-            if ($dues['balance'] > 500 && !self::already_notified($m->id, 'payment_reminder', 30)) {
-                self::send_template_notification($m->id, 'payment_reminder', ['{balance}' => $dues['balance']]);
-
-                if ($m->wp_user_id) {
-                    $u = get_userdata($m->wp_user_id);
-                    if ($u) {
-                        SM_DB::save_alert([
-                            'title' => 'متأخرات مالية',
-                            'message' => "توجد مبالغ مستحقة على حسابكم بقيمة {$dues['balance']} ج.م. يرجى سدادها لضمان استمرار الخدمات.",
-                            'severity' => 'critical',
-                            'target_users' => $u->user_login,
-                            'target_url' => home_url('/my-account')
-                        ]);
-                    }
-                }
-            }
-        }
-    }
 
     private static function already_notified($mid, $type, $limit) {
         global $wpdb;

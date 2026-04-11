@@ -181,7 +181,7 @@ class SM_System_Manager {
             wp_send_json_error(['message' => 'كلمة المرور غير صحيحة.']);
         }
 
-        $tables = ['sm_members', 'sm_payments', 'sm_logs', 'sm_messages', 'sm_surveys', 'sm_survey_responses', 'sm_update_requests'];
+        $tables = ['sm_members', 'sm_logs', 'sm_messages', 'sm_surveys', 'sm_survey_responses', 'sm_update_requests'];
         $uids = SM_DB::get_member_wp_user_ids();
 
         if (!empty($uids)) {
@@ -313,7 +313,6 @@ class SM_System_Manager {
         if (!empty($uids)) {
             foreach ($uids as $uid) wp_delete_user($uid);
         }
-        SM_DB::delete_payments_by_member_ids($m_ids);
         SM_DB::delete_members_by_governorate($gov);
             SM_Logger::log('حذف بيانات فرع', "تم مسح كافة بيانات فرع: $gov");
             wp_send_json_success('Governorate data deleted');
@@ -433,7 +432,6 @@ class SM_System_Manager {
             'member_id' => intval($_POST['member_id'] ?? 0),
             'options' => [
                 'doc_type' => sanitize_text_field($_POST['doc_type'] ?? 'report'),
-                'fees' => floatval($_POST['fees'] ?? 0),
                 'header' => isset($_POST['header']),
                 'footer' => isset($_POST['footer']),
                 'qr' => isset($_POST['qr']),
@@ -530,10 +528,9 @@ class SM_System_Manager {
         $branch = SM_DB::get_branch_by_id($id);
         if (!$branch) wp_send_json_error(['message' => 'Branch not found']);
 
-        $stats = SM_DB_Finance::get_statistics(['governorate' => $branch->slug]);
             wp_send_json_success([
                 'branch' => $branch,
-                'stats' => $stats
+                'stats' => []
             ]);
         } catch (Throwable $e) {
             wp_send_json_error(['message' => 'Critical Error: ' . $e->getMessage()]);

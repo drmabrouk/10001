@@ -262,11 +262,6 @@ if ($doc_type === 'certificate') {
                             <?php echo $doc->content; ?>
                         </div>
 
-                        <?php if (!empty($options['fees']) && floatval($options['fees']) > 0): ?>
-                            <div style="margin-top: 30px; padding: 30px; border: 1px dashed #ccc; border-radius: 8px; width: fit-content;">
-                                <strong>الرسوم المسددة: </strong> <?php echo number_format($options['fees'], 2); ?> ج.م
-                            </div>
-                        <?php endif; ?>
 
                         <?php if ($doc_type === 'certificate'): ?>
                             <div class="certificate-seal">ختم النقابة<br>المعتمد</div>

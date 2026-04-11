@@ -53,9 +53,6 @@ if ($is_syndicate_admin) {
 $grades = SM_Settings::get_professional_grades();
 $specs = SM_Settings::get_specializations();
 $govs = SM_Settings::get_governorates();
-$finance = SM_Finance::calculate_member_dues($member);
-$acc_status = SM_Finance::get_member_status($member->id);
-
 // NEW: Identify if the member being viewed has an administrative role
 $target_user = new WP_User($member->wp_user_id);
 $member_is_admin_role = !empty($target_user->roles) && array_intersect($target_user->roles, ['administrator', 'sm_general_officer', 'sm_branch_officer']);
@@ -99,15 +96,6 @@ $member_is_admin_role = !empty($target_user->roles) && array_intersect($target_u
                     <button onclick='editSmMember(<?php echo esc_attr(wp_json_encode(array_merge((array)$member, ["is_admin_role" => $member_is_admin_role, "user_login" => $target_user->user_login, "account_status" => get_user_meta($member->wp_user_id, "sm_account_status", true) ?: "active"]))); ?>)' class="sm-btn" style="background: #3182ce; width: auto; height:42px;"><span class="dashicons dashicons-edit"></span> تعديل البيانات</button>
                 <?php endif; ?>
 
-                <div class="sm-dropdown" style="position:relative;">
-                    <button class="sm-btn" style="background: #1a202c; width: auto; height:42px;" onclick="smToggleFinanceDropdown()"><span class="dashicons dashicons-money-alt"></span> المعاملات المالية <span class="dashicons dashicons-arrow-down-alt2" style="font-size: 10px;"></span></button>
-                    <div id="sm-finance-dropdown" style="display:none; position:absolute; left:0; top:110%; background:white; border:1px solid #e2e8f0; border-radius:12px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); z-index:100; min-width:220px; padding:10px 0; animation: smFadeIn 0.2s ease;">
-                        <?php if (current_user_can('sm_manage_finance')): ?>
-                            <a href="javascript:smOpenFinanceModal(<?php echo $member->id; ?>)" class="sm-dropdown-item"><span class="dashicons dashicons-plus"></span> تسجيل سداد مالي</a>
-                        <?php endif; ?>
-                        <a href="<?php echo add_query_arg('sm_tab', 'financial-logs'); ?>&member_search=<?php echo urlencode($member->national_id); ?>" class="sm-dropdown-item"><span class="dashicons dashicons-media-spreadsheet"></span> الأرشيف المالي للعضو</a>
-                    </div>
-                </div>
 
                 <?php if (current_user_can('sm_print_reports')): ?>
                     <a href="<?php echo admin_url('admin-ajax.php?action=sm_print&print_type=id_card&member_id='.$member->id); ?>" target="_blank" class="sm-btn" style="background: #38a169; width: auto; height:42px; text-decoration:none; display:flex; align-items:center; gap:8px;"><span class="dashicons dashicons-id-alt"></span> طباعة الكارنيه</a>
@@ -150,11 +138,8 @@ $member_is_admin_role = !empty($target_user->roles) && array_intersect($target_u
                     <button class="sm-portal-nav-btn sm-active" onclick="smOpenInternalTab('profile-info', this)"><span class="dashicons dashicons-admin-users"></span> <span><?php echo $member_is_admin_role ? 'بيانات الحساب الإداري' : 'بيانات العضوية'; ?></span></button>
 
                     <?php if (!$member_is_admin_role): ?>
-                        <button class="sm-portal-nav-btn" onclick="smOpenInternalTab('license-status-tab', this)"><span class="dashicons dashicons-id-alt"></span> <span>حالة التراخيص</span></button>
-                        <button class="sm-portal-nav-btn" onclick="smOpenInternalTab('finance-management', this)"><span class="dashicons dashicons-money-alt"></span> <span>المالية والاستحقاقات</span></button>
                         <button class="sm-portal-nav-btn" onclick="smOpenInternalTab('document-vault', this); smLoadDocuments();"><span class="dashicons dashicons-portfolio"></span> <span>قسم الأرشيف الرقمي</span></button>
                         <button class="sm-portal-nav-btn" onclick="smOpenInternalTab('digital-services-tab', this)"><span class="dashicons dashicons-cloud"></span> <span>إدارة الخدمات الرقمية</span></button>
-                        <button class="sm-portal-nav-btn" onclick="smOpenInternalTab('exams-tab', this)"><span class="dashicons dashicons-welcome-learn-more"></span> <span>امتحانات تصاريح مزاولة المهنة</span></button>
                         <button class="sm-portal-nav-btn" onclick="smOpenInternalTab('research-contributions-tab', this)"><span class="dashicons dashicons-book-alt"></span> <span>الأبحاث والدراسات</span></button>
                     <?php endif; ?>
                 </nav>
@@ -169,13 +154,9 @@ $member_is_admin_role = !empty($target_user->roles) && array_intersect($target_u
             <button class="sm-tab-btn sm-active" onclick="smOpenInternalTab('profile-info', this)"><span class="dashicons dashicons-admin-users"></span> <?php echo $member_is_admin_role ? 'بيانات الحساب' : 'بيانات العضوية'; ?></button>
 
             <?php if (!$member_is_admin_role): ?>
-                <button class="sm-tab-btn" onclick="smOpenInternalTab('professional-requests-tab', this)"><span class="dashicons dashicons-awards"></span> الطلبات المهنية</button>
-                <button class="sm-tab-btn" onclick="smOpenInternalTab('license-status-tab', this)"><span class="dashicons dashicons-id-alt"></span> حالة التراخيص</button>
-                <button class="sm-tab-btn" onclick="smOpenInternalTab('finance-management', this)"><span class="dashicons dashicons-money-alt"></span> المالية والاستحقاقات</button>
                 <button class="sm-tab-btn" onclick="smOpenInternalTab('document-vault', this); smLoadDocuments();"><span class="dashicons dashicons-portfolio"></span> قسم الأرشيف الرقمي</button>
                 <button class="sm-tab-btn" onclick="smOpenInternalTab('messaging-hub-tab', this)"><span class="dashicons dashicons-email"></span> المراسلات والشكاوى</button>
                 <button class="sm-tab-btn" onclick="smOpenInternalTab('digital-services-tab', this)"><span class="dashicons dashicons-cloud"></span> إدارة الخدمات الرقمية</button>
-                <button class="sm-tab-btn" onclick="smOpenInternalTab('exams-tab', this)"><span class="dashicons dashicons-welcome-learn-more"></span> امتحانات تصاريح مزاولة المهنة</button>
                 <button class="sm-tab-btn" onclick="smOpenInternalTab('research-contributions-tab', this)"><span class="dashicons dashicons-book-alt"></span> الأبحاث والدراسات</button>
             <?php endif; ?>
         </div>
@@ -280,41 +261,12 @@ $member_is_admin_role = !empty($target_user->roles) && array_intersect($target_u
                     </div>
                 </div>
 
-                <div style="background: #fff; padding: 25px; border-radius: 20px; border: 1px solid var(--sm-border-color); box-shadow: var(--sm-shadow);">
-                    <h4 style="margin-top:0; border-bottom: 1px solid #eee; padding-bottom: 12px; margin-bottom: 20px; font-weight:800;">التحصيل المالي</h4>
-                    <div style="text-align: center; padding: 10px 0;">
-                        <div style="font-size: 0.85em; color: #718096; font-weight:700;">إجمالي المديونية الحالية</div>
-                        <div style="font-size: 2.2em; font-weight: 900; color: <?php echo $finance['balance'] > 0 ? '#e53e3e' : '#38a169'; ?>; margin:10px 0;">
-                            <?php echo number_format($finance['balance'], 2); ?> <span style="font-size:0.4em;">ج.م</span>
-                        </div>
-                    </div>
-                    <div style="margin-top: 15px; display: flex; flex-direction: column; gap: 8px; font-size: 13px;">
-                        <div style="display: flex; justify-content: space-between; border-bottom:1px dashed #eee; padding-bottom:5px;"><span>المطلوب كلياً:</span> <strong style="font-family:monospace;"><?php echo number_format($finance['total_owed'], 2); ?></strong></div>
-                        <div style="display: flex; justify-content: space-between;"><span>إجمالي المسدد:</span> <strong style="color:#38a169; font-family:monospace;"><?php echo number_format($finance['total_paid'], 2); ?></strong></div>
-                    </div>
-
-                    <button onclick="smOpenFinanceModal(<?php echo $member->id; ?>)" class="sm-btn" style="background: var(--sm-dark-color); margin-top: 25px; height: 45px; border-radius: 12px; font-weight: 800;">
-                        <?php echo (current_user_can('sm_manage_finance')) ? 'إدارة التحصيل والفواتير' : 'كشف حساب مالي'; ?>
-                    </button>
-                </div>
             </div>
             <?php endif; ?>
         </div>
     </div>
 
     <!-- TAB PANELS -->
-    <div id="professional-requests-tab" class="sm-internal-tab" style="display: none;">
-        <?php $_GET['member_id'] = $member->id; include SM_PLUGIN_DIR . 'templates/admin-professional-requests.php'; ?>
-    </div>
-
-    <div id="license-status-tab" class="sm-internal-tab" style="display: none;">
-        <?php include SM_PLUGIN_DIR . 'templates/public-member-licenses.php'; ?>
-    </div>
-
-    <div id="finance-management" class="sm-internal-tab" style="display: none;">
-        <?php include SM_PLUGIN_DIR . 'templates/member-finance-tab.php'; ?>
-    </div>
-
     <div id="document-vault" class="sm-internal-tab" style="display: none;">
         <?php include SM_PLUGIN_DIR . 'templates/member-document-vault.php'; ?>
     </div>
@@ -329,13 +281,6 @@ $member_is_admin_role = !empty($target_user->roles) && array_intersect($target_u
         <?php include SM_PLUGIN_DIR . 'templates/admin-services.php'; ?>
     </div>
 
-    <div id="exams-tab" class="sm-internal-tab" style="display: none;">
-        <div style="background:#fff; padding: 35px; border-radius:20px; border:1px solid #e2e8f0; min-height:500px; box-shadow: var(--sm-shadow);">
-            <h3 style="margin:0 0 10px 0; font-weight:900; color:var(--sm-dark-color);">امتحانات تصاريح مزاولة المهنة</h3>
-            <p style="color:#64748b; margin-bottom: 30px; font-size:14px;">يجب اجتياز الامتحانات المقررة من النقابة العامة للحصول على أو تجديد تراخيص مزاولة المهنة والترقيات الوظيفية.</p>
-            <?php include SM_PLUGIN_DIR . 'templates/public-dashboard-summary.php'; ?>
-        </div>
-    </div>
 
     <div id="research-contributions-tab" class="sm-internal-tab" style="display: none;">
         <div style="background:#fff; padding: 35px; border-radius:20px; border:1px solid #e2e8f0; min-height:500px; box-shadow: var(--sm-shadow);">
@@ -536,10 +481,6 @@ $member_is_admin_role = !empty($target_user->roles) && array_intersect($target_u
  * SYNDICATE MANAGEMENT - Profile UI Logic
  */
 
-function smToggleFinanceDropdown() {
-    const el = document.getElementById('sm-finance-dropdown');
-    el.style.display = el.style.display === 'none' ? 'block' : 'none';
-}
 
 function smTriggerPhotoUpload() {
     document.getElementById('sm-photo-rules-modal').style.display = 'flex';
@@ -714,13 +655,6 @@ document.getElementById('edit-member-form').onsubmit = function(e) {
     }).catch(err => smHandleAjaxError(err));
 };
 
-document.addEventListener('click', function(e) {
-    const dropdown = document.getElementById('sm-finance-dropdown');
-    const btn = document.querySelector('[onclick="smToggleFinanceDropdown()"]');
-    if (dropdown && !dropdown.contains(e.target) && btn && !btn.contains(e.target)) {
-        dropdown.style.display = 'none';
-    }
-});
 
 // Tab Routing from URL
 window.addEventListener('load', function() {
@@ -728,9 +662,8 @@ window.addEventListener('load', function() {
     const tab = params.get('profile_tab');
     if (tab) {
         const tabMap = {
-            'info': 'profile-info', 'requests': 'professional-requests-tab', 'licenses': 'license-status-tab',
-            'finance': 'finance-management', 'archive': 'document-vault', 'correspondence': 'messaging-hub-tab',
-            'services': 'digital-services-tab', 'exams': 'exams-tab'
+            'info': 'profile-info', 'archive': 'document-vault', 'correspondence': 'messaging-hub-tab',
+            'services': 'digital-services-tab'
         };
         const targetId = tabMap[tab];
         if (targetId) {

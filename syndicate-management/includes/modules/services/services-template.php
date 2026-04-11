@@ -35,8 +35,7 @@
                         </div>
                         <h3 style="margin: 0 0 10px 0; font-weight: 800; color: var(--sm-dark-color); font-size: 1.3em; line-height: 1.3;"><?php echo esc_html($s->name); ?></h3>
                         <p style="font-size: 13px; color: #64748b; line-height: 1.6; margin-bottom: 20px; flex: 1;"><?php echo esc_html($s->description); ?></p>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 20px; border-top: 1px solid #f1f5f9;">
-                            <div style="display: flex; flex-direction: column;"><span style="font-size: 10px; color: #94a3b8; font-weight: 600;">رسوم الخدمة</span><span style="font-weight: 900; color: var(--sm-primary-color); font-size: 1.1em;"><?php echo $s->fees > 0 ? number_format($s->fees, 2) . ' <small>ج.م</small>' : 'خدمة مجانية'; ?></span></div>
+                        <div style="display: flex; justify-content: flex-end; align-items: center; margin-top: auto; padding-top: 20px; border-top: 1px solid #f1f5f9;">
                             <button onclick='smHandleServiceClick(this, <?php echo esc_attr(json_encode($s)); ?>)' class="sm-btn-sleek sm-service-trigger" style="background: var(--sm-dark-color); color: #fff; padding: 8px 20px; border: none; border-radius: 12px; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.3s;">طلب خدمة</button>
                         </div>
                     </div>
@@ -70,10 +69,6 @@
             </div>
             <div class="sm-step-item" data-step="3" style="position: relative; z-index: 1; text-align: center;">
                 <div class="sm-step-circle" style="width:32px; height:32px; background:#fff; border:2px solid #e2e8f0; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 8px; font-weight:800; font-size:12px; transition:0.3s;">3</div>
-                <div style="font-size:11px; font-weight:700; color:#94a3b8;">السداد</div>
-            </div>
-            <div class="sm-step-item" data-step="4" style="position: relative; z-index: 1; text-align: center;">
-                <div class="sm-step-circle" style="width:32px; height:32px; background:#fff; border:2px solid #e2e8f0; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 8px; font-weight:800; font-size:12px; transition:0.3s;">4</div>
                 <div style="font-size:11px; font-weight:700; color:#94a3b8;">المراجعة</div>
             </div>
         </div>
@@ -280,7 +275,7 @@ window.smOpenProgressiveForm = function(btn, s, member) {
             if (itemStep < step) item.classList.add('completed');
             if (itemStep === step) item.classList.add('active');
         });
-        document.getElementById('sm-stepper-progress').style.width = ((step - 1) / 3 * 100) + '%';
+        document.getElementById('sm-stepper-progress').style.width = ((step - 1) / 2 * 100) + '%';
     };
 
     const renderStep = (step) => {
@@ -327,7 +322,7 @@ window.smOpenProgressiveForm = function(btn, s, member) {
                         <p style="margin-top:0; font-weight:700;">أتعهد بصفتي مقدم الطلب بالآتي:</p>
                         <ul style="padding-right: 20px; margin-bottom:0;">
                             <li><strong>الدقة:</strong> أن كافة البيانات المدخلة والمرفقات صحيحة ومطابقة للواقع.</li>
-                            <li><strong>الرسوم:</strong> سداد كامل الرسوم المقررة للخدمة وفقاً للائحة النقابة المالية.</li>
+                            <li><strong>الالتزام:</strong> الالتزام بكافة الضوابط المهنية المتبعة في النقابة.</li>
                             <li><strong>الصلاحية:</strong> للنقابة الحق في إلغاء الطلب إذا ثبت عدم صحة أي معلومة.</li>
                             <li><strong>المعالجة:</strong> الموافقة على معالجة بياناتي لإتمام إجراءات الخدمة المطلوبة.</li>
                             <li><strong>الاستلام:</strong> التواجد بمقر الفرع إذا تطلبت الخدمة مطابقة الأصول الورقية.</li>
@@ -340,48 +335,10 @@ window.smOpenProgressiveForm = function(btn, s, member) {
                 </div>
                 <div style="display:grid; grid-template-columns: 1fr 2fr; gap:15px;">
                     <button onclick="smServiceGoTo(1)" class="sm-btn sm-btn-outline" style="height:55px; border-radius:15px;">السابق</button>
-                    <button onclick="smServiceGoTo(3)" class="sm-btn" style="height:55px; border-radius:15px;">الموافقة والمتابعة</button>
+                    <button onclick="smServiceGoTo(3)" class="sm-btn" style="height:55px; border-radius:15px;">الموافقة والمراجعة</button>
                 </div>
             </div>`;
         } else if (step === 3) {
-            const feesText = s.fees > 0 ? `${s.fees} ج.م` : 'مجانية';
-            html += `<div class="sm-step-content" style="animation: smFadeIn 0.3s ease;">
-                <div style="background: #fffaf0; border: 1px solid #feebc8; border-radius: 20px; padding: 15px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <div style="font-size: 11px; color: #9c4221; font-weight: 800; margin-bottom: 2px;">إجمالي رسوم الخدمة</div>
-                        <div style="font-size: 1.8em; font-weight: 900; color: #c05621;">${feesText}</div>
-                    </div>
-                    <div style="text-align: left;">
-                        <div style="font-size: 11px; color: #9c4221; font-weight: 800; margin-bottom: 2px;">الفرع النقابي</div>
-                        <div style="font-weight: 800; color: #c05621; font-size:14px;">${myBranch.name}</div>
-                    </div>
-                </div>
-
-                <h4 style="margin-bottom: 12px; font-weight: 800; color: var(--sm-dark-color); font-size: 14px;">بيانات التحويل الرسمي للفرع:</h4>
-                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px;">
-                    ${myBranch.bank_name ? `<div style="background:#f8fafc; padding:10px 12px; border-radius:12px; border:1px solid #e2e8f0; display:flex; flex-direction:column; gap:4px;"><span style="font-size:11px; color:#64748b; font-weight:700;">البنك</span><span style="font-weight:800; color:var(--sm-dark-color); font-size:12px;">${myBranch.bank_name}</span></div>` : ''}
-                    ${myBranch.bank_iban ? `<div style="background:#f8fafc; padding:10px 12px; border-radius:12px; border:1px solid #e2e8f0; display:flex; flex-direction:column; gap:4px;"><span style="font-size:11px; color:#64748b; font-weight:700;">IBAN</span><span style="font-weight:800; color:var(--sm-dark-color); font-family:monospace; font-size:11px;">${myBranch.bank_iban}</span></div>` : ''}
-                    ${myBranch.digital_wallet ? `<div style="background:#f8fafc; padding:10px 12px; border-radius:12px; border:1px solid #e2e8f0; display:flex; flex-direction:column; gap:4px;"><span style="font-size:11px; color:#64748b; font-weight:700;">محفظة</span><span style="font-weight:800; color:var(--sm-dark-color); font-size:12px;">${myBranch.digital_wallet}</span></div>` : ''}
-                    ${myBranch.instapay_id ? `<div style="background:#f8fafc; padding:10px 12px; border-radius:12px; border:1px solid #e2e8f0; display:flex; flex-direction:column; gap:4px;"><span style="font-size:11px; color:#64748b; font-weight:700;">Instapay</span><span style="font-weight:800; color:var(--sm-dark-color); font-size:12px;">${myBranch.instapay_id}</span></div>` : ''}
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
-                    <div class="sm-form-group">
-                        <label class="sm-label" style="font-size:12px; font-weight:800;">رقم مرجع التحويل</label>
-                        <input id="sm_trans_code" type="text" class="sm-input" style="height:48px; border-radius:12px;" value="${currentFormData.transaction_code || ''}" placeholder="رقم الإيصال">
-                    </div>
-                    <div class="sm-form-group">
-                        <label class="sm-label" style="font-size:12px; font-weight:800;">صورة إيصال السداد</label>
-                        <input id="sm_trans_file" type="file" class="sm-input" style="height:48px; border-radius:12px; padding:10px; font-size:11px;" accept="image/*">
-                    </div>
-                </div>
-
-                <div style="display:grid; grid-template-columns: 1fr 2fr; gap:15px;">
-                    <button onclick="smServiceGoTo(2)" class="sm-btn sm-btn-outline" style="height:55px; border-radius:15px;">السابق</button>
-                    <button onclick="smServiceGoTo(4)" class="sm-btn" style="height:55px; border-radius:15px;">تأكيد السداد والمراجعة</button>
-                </div>
-            </div>`;
-        } else if (step === 4) {
             html += `<div class="sm-step-content" style="animation: smFadeIn 0.3s ease;">
                 <div style="background: #f0fff4; border: 1px solid #c6f6d5; border-radius: 15px; padding: 12px 20px; color: #22543d; font-weight: 800; font-size: 12.5px; margin-bottom: 25px; text-align: center;">
                     يرجى مراجعة ملخص طلبك بعناية قبل تقديمه رسمياً.
@@ -405,17 +362,10 @@ window.smOpenProgressiveForm = function(btn, s, member) {
                         </div>
                     </div>` : ''}
 
-                    <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 15px; overflow: hidden;">
-                        <div style="padding:12px 15px; background:#f8fafc; border-bottom:1px solid #f1f5f9; font-weight:800; font-size:12px; color:var(--sm-dark-color);">تأكيد السداد المالي</div>
-                        <div style="padding:12px; display:grid; gap:8px; font-size:12.5px;">
-                            <div style="display:flex; justify-content:space-between;"><span style="color:#64748b;">الرسوم</span><span style="font-weight:900; color:var(--sm-primary-color);">${s.fees} ج.م</span></div>
-                            <div style="display:flex; justify-content:space-between;"><span style="color:#64748b;">رقم المرجع</span><span style="font-weight:700;">${currentFormData.transaction_code}</span></div>
-                        </div>
-                    </div>
                 </div>
 
                 <div style="display:grid; grid-template-columns: 1fr 2fr; gap:15px;">
-                    <button onclick="smServiceGoTo(3)" class="sm-btn sm-btn-outline" style="height:55px; border-radius:15px;">تعديل السداد</button>
+                    <button onclick="smServiceGoTo(2)" class="sm-btn sm-btn-outline" style="height:55px; border-radius:15px;">السابق</button>
                     <button onclick="smSubmitFinalServiceRequest()" class="sm-btn" style="height:55px; border-radius:15px; background:var(--sm-dark-color);">إرسال الطلب النهائي</button>
                 </div>
             </div>`;
@@ -440,20 +390,6 @@ window.smOpenProgressiveForm = function(btn, s, member) {
                 return;
             }
         }
-        if (step === 4 && currentStep === 3) {
-            const code = document.getElementById('sm_trans_code').value.trim();
-            const file = document.getElementById('sm_trans_file').files[0];
-            if (!code) {
-                smNotify('يرجى إدخال رقم مرجع التحويل البنكي.', true);
-                return;
-            }
-            if (!file && !currentFormData.payment_receipt) {
-                smNotify('يرجى إرفاق صورة إيصال السداد.', true);
-                return;
-            }
-            currentFormData.transaction_code = code;
-            if (file) currentFormData.payment_receipt = file;
-        }
         renderStep(step);
     };
 
@@ -464,10 +400,6 @@ window.smOpenProgressiveForm = function(btn, s, member) {
         fd.append('service_id', s.id);
         fd.append('member_id', member.id);
         fd.append('request_data', JSON.stringify(currentFormData));
-        fd.append('transaction_code', currentFormData.transaction_code);
-        if(currentFormData.payment_receipt instanceof File) {
-            fd.append('payment_receipt', currentFormData.payment_receipt);
-        }
 
         const btn = document.querySelector('.sm-step-content .sm-btn:last-child');
         if (btn) { btn.disabled = true; btn.innerText = 'جاري المعالجة...'; }

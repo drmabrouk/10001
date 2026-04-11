@@ -778,7 +778,7 @@ class SM_Auth {
                 wp_send_json_error(['message' => 'لم يتم العثور على طلب بهذا الرقم القومي']);
             }
             $map = [
-                'Pending Payment Verification' => 'قيد مراجعة الدفع',
+                'Pending Review' => 'قيد المراجعة',
                 'approved' => 'تم القبول',
                 'rejected' => 'مرفوض',
                 'pending' => 'قيد المراجعة'

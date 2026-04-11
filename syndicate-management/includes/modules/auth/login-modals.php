@@ -101,40 +101,10 @@ $syndicate = SM_Settings::get_syndicate_info();
                 </div>
                 <div style="display:grid; grid-template-columns: 1fr 2fr; gap:10px; margin-top:10px;">
                     <button type="button" onclick="smRegNext(2)" class="sm-btn sm-btn-outline">السابق</button>
-                    <button type="button" onclick="smRegNext(4)" class="sm-btn">التالي: مرحلة السداد</button>
-                </div>
-            </div>
-            <!-- Step 4: Payment Stage -->
-            <div id="reg-step-4" class="reg-step" style="display:none;">
-                <div style="background:#fffaf0; border:1px solid #feebc8; padding:15px; border-radius:15px; margin-bottom:15px;">
-                    <h4 style="margin:0 0 8px 0; color:#9c4221; font-weight:800; font-size:14px; display:flex; align-items:center; gap:8px;">
-                        <span class="dashicons dashicons-cart"></span> بيانات سداد رسوم القيد
-                    </h4>
-                    <p style="font-size:12px; color:#744210; margin-bottom:12px;">يرجى سداد رسوم العضوية المقررة عبر أحد الوسائل التالية التابعة للفرع:</p>
-
-                    <div id="branch-payment-details" style="display:grid; gap:10px;">
-                        <div style="text-align:center; padding:10px; color:#94a3b8; font-size:12px;">يرجى اختيار الفرع أولاً لرؤية بيانات السداد.</div>
-                    </div>
-                </div>
-
-                <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:15px; border-radius:15px; margin-bottom:15px;">
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
-                        <div class="sm-form-group">
-                            <label class="sm-label" style="font-size:12px; margin-bottom:5px;">رقم عملية التحويل:</label>
-                            <input type="text" name="payment_reference" class="sm-input" placeholder="رقم العملية أو الإيصال" style="height:38px; font-size:13px;">
-                        </div>
-                        <div class="sm-form-group">
-                            <label class="sm-label" style="font-size:12px; margin-bottom:5px;">صورة الإيصال (اختياري):</label>
-                            <input type="file" name="payment_screenshot" class="sm-input" accept="image/*" style="height:38px; font-size:12px; padding:5px;">
-                        </div>
-                    </div>
-                </div>
-
-                <div style="display:grid; grid-template-columns: 1fr 2fr; gap:10px;">
-                    <button type="button" onclick="smRegNext(3)" class="sm-btn sm-btn-outline">السابق</button>
                     <button type="button" onclick="smRegNext(5)" class="sm-btn">التالي: شحن الوثائق</button>
                 </div>
             </div>
+
             <!-- Step 5: Document Submission -->
             <div id="reg-step-5" class="reg-step" style="display:none;">
                 <div style="background: #fff5f5; padding: 15px; border-radius: 12px; border: 1px solid #feb2b2; margin-bottom: 15px;">
@@ -147,7 +117,7 @@ $syndicate = SM_Settings::get_syndicate_info();
                 </div>
                 <div style="background: #fffaf0; padding: 12px; border-radius: 10px; border: 1px solid #feebc8; font-size: 11px; color: #9c4221; line-height: 1.5; margin-bottom: 20px;">بمجرد إرسال طلبك، سيتم تزويدك بكود تتبع إلكتروني لمتابعة حالة طلبك.</div>
                 <div style="display:grid; grid-template-columns: 1fr 2fr; gap:10px;">
-                    <button type="button" onclick="smRegNext(4)" class="sm-btn sm-btn-outline">السابق</button>
+                    <button type="button" onclick="smRegNext(3)" class="sm-btn sm-btn-outline">السابق</button>
                     <button type="submit" class="sm-btn" style="background:var(--sm-dark-color);">إرسال الطلب النهائي</button>
                 </div>
             </div>
@@ -300,62 +270,24 @@ function smRegNext(step) {
         }
     }
 
-    if (step === 4 || step === 5) {
+    if (step === 5) {
         const branchSlug = document.querySelector('[name="governorate"]').value;
         const branch = smBranchesData.find(b => b.slug === branchSlug);
 
-        if (step === 4) {
-            const detailsContainer = document.getElementById('branch-payment-details');
-            if (branch) {
-                let html = '';
-                if (branch.bank_name || branch.bank_iban) {
-                    html += `<div style="background:#fff; padding:10px; border-radius:10px; border:1px solid #feebc8;">
-                        <div style="font-size:10px; color:#9c4221; margin-bottom:4px;">التحويل البنكي: <strong>${branch.bank_name || 'البنك المعتمد'}</strong> ${branch.bank_branch ? '('+branch.bank_branch+')' : ''}</div>
-                        <div style="font-weight:700; font-family:monospace; font-size:13px; color:var(--sm-dark-color);">IBAN: ${branch.bank_iban || '---'}</div>
-                    </div>`;
-                }
-                if (branch.instapay_id) {
-                    html += `<div style="background:#fff; padding:10px; border-radius:10px; border:1px solid #feebc8; display:flex; justify-content:space-between; align-items:center;">
-                        <div>
-                            <div style="font-size:10px; color:#9c4221; margin-bottom:2px;">انستا باي (Instapay):</div>
-                            <div style="font-weight:700; font-size:13px;">${branch.instapay_id}</div>
-                        </div>
-                        <span class="dashicons dashicons-smartphone" style="color:#9c4221; font-size:16px;"></span>
-                    </div>`;
-                }
-                if (branch.digital_wallet) {
-                    html += `<div style="background:#fff; padding:10px; border-radius:10px; border:1px solid #feebc8; display:flex; justify-content:space-between; align-items:center;">
-                        <div>
-                            <div style="font-size:10px; color:#9c4221; margin-bottom:2px;">المحفظة الذكية:</div>
-                            <div style="font-weight:700; font-size:13px;">${branch.digital_wallet}</div>
-                        </div>
-                        <span class="dashicons dashicons-money-alt" style="color:#9c4221; font-size:16px;"></span>
-                    </div>`;
-                }
-
-                if (!html) {
-                    html = '<div style="text-align:center; padding:15px; color:#94a3b8; font-size:12px;">يرجى التواصل مع الفرع للحصول على بيانات السداد المعتمدة.</div>';
-                }
-                detailsContainer.innerHTML = html;
-            }
-        }
-
-        if (step === 5) {
-            const shippingContainer = document.getElementById('branch-shipping-details');
-            if (branch) {
-                shippingContainer.innerHTML = `
-                    <div style="margin-bottom: 8px; font-size:13px;"><strong>الفرع:</strong> ${branch.name}</div>
-                    <div style="margin-bottom: 8px; font-size:13px;"><strong>العنوان:</strong> ${branch.address || 'مقر الفرع المعتمد'}</div>
-                    <div style="margin-bottom: 8px; font-size:13px;"><strong>رقم التواصل:</strong> ${branch.phone || '---'}</div>
-                    <div style="margin-bottom: 0; font-size:13px;"><strong>الرمز البريدي:</strong> ${branch.postal_code || '---'}</div>
-                `;
-            } else {
-                shippingContainer.innerHTML = `<div style="text-align:center; color:#e53e3e; font-size:12px;">يرجى اختيار الفرع في الخطوة السابقة أولاً.</div>`;
-            }
+        const shippingContainer = document.getElementById('branch-shipping-details');
+        if (branch) {
+            shippingContainer.innerHTML = `
+                <div style="margin-bottom: 8px; font-size:13px;"><strong>الفرع:</strong> ${branch.name}</div>
+                <div style="margin-bottom: 8px; font-size:13px;"><strong>العنوان:</strong> ${branch.address || 'مقر الفرع المعتمد'}</div>
+                <div style="margin-bottom: 8px; font-size:13px;"><strong>رقم التواصل:</strong> ${branch.phone || '---'}</div>
+                <div style="margin-bottom: 0; font-size:13px;"><strong>الرمز البريدي:</strong> ${branch.postal_code || '---'}</div>
+            `;
+        } else {
+            shippingContainer.innerHTML = `<div style="text-align:center; color:#e53e3e; font-size:12px;">يرجى اختيار الفرع في الخطوة السابقة أولاً.</div>`;
         }
     }
 
-    const titles = ["البيانات الشخصية", "البيانات الأكاديمية", "البيانات المهنية", "مرحلة السداد", "شحن الوثائق"];
+    const titles = ["البيانات الشخصية", "البيانات الأكاديمية", "البيانات المهنية", "المرحلة الرابعة", "شحن الوثائق"];
     document.getElementById("reg-step-title").innerText = "المرحلة " + (["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة"][step-1]) + ": " + titles[step-1];
     document.querySelectorAll(".reg-step").forEach(s => s.style.display = "none");
     document.getElementById("reg-step-" + step).style.display = "block";
