@@ -20,9 +20,7 @@ $depts = SM_Settings::get_departments();
 $branches = SM_DB::get_branches_data();
 
 $status_labels = [
-    'Pending Payment' => ['label' => 'بانتظار السداد', 'color' => '#64748b'],
-    'Payment Under Review' => ['label' => 'مراجعة الدفع', 'color' => '#f59e0b'],
-    'Payment Approved' => ['label' => 'انتظار الوثائق الرقمية', 'color' => '#3b82f6'],
+    'Pending Review' => ['label' => 'بانتظار المراجعة', 'color' => '#64748b'],
     'Awaiting Physical Documents' => ['label' => 'بانتظار الأصول', 'color' => '#8b5cf6'],
     'Under Final Review' => ['label' => 'المراجعة النهائية', 'color' => '#10b981'],
     'approved' => ['label' => 'مقبول', 'color' => '#27ae60'],
@@ -33,7 +31,7 @@ $status_labels = [
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
         <div>
             <h2 style="margin:0; font-weight: 800; color: var(--sm-dark-color);">إدارة طلبات العضوية</h2>
-            <p style="margin:5px 0 0 0; color:#64748b; font-size:13px;">مراجعة طلبات الانضمام الجديدة، التحقق من السداد، وفحص المستندات.</p>
+            <p style="margin:5px 0 0 0; color:#64748b; font-size:13px;">مراجعة طلبات الانضمام الجديدة وفحص المستندات.</p>
         </div>
         <div style="background: var(--sm-primary-color); color: #fff; padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 700;">
             العدد: <?php echo count($requests); ?>
@@ -144,13 +142,8 @@ $status_labels = [
                                         </div>
                                     </div>
                                     <div>
-                                        <h4 style="margin:0 0 15px 0; font-size:13px; color:var(--sm-primary-color); border-bottom:1px solid #e2e8f0; padding-bottom:8px;">مرفقات السداد والوثائق</h4>
-                                        <div style="font-size:12px; line-height:1.8; margin-bottom:10px;">
-                                            <strong>وسيلة الدفع:</strong> <?php echo esc_html($r->payment_method ?: '---'); ?><br>
-                                            <strong>رقم المرجع:</strong> <?php echo esc_html($r->payment_reference ?: '---'); ?>
-                                        </div>
+                                        <h4 style="margin:0 0 15px 0; font-size:13px; color:var(--sm-primary-color); border-bottom:1px solid #e2e8f0; padding-bottom:8px;">مرفقات والوثائق</h4>
                                         <div style="display:flex; flex-wrap:wrap; gap:10px;">
-                                            <?php if($r->payment_screenshot_url): ?><a href="<?php echo esc_url($r->payment_screenshot_url); ?>" target="_blank" class="sm-doc-link">إيصال الدفع</a><?php endif; ?>
                                             <?php if($r->doc_qualification_url): ?><a href="<?php echo esc_url($r->doc_qualification_url); ?>" target="_blank" class="sm-doc-link">المؤهل</a><?php endif; ?>
                                             <?php if($r->doc_id_url): ?><a href="<?php echo esc_url($r->doc_id_url); ?>" target="_blank" class="sm-doc-link">البطاقة</a><?php endif; ?>
                                             <?php if($r->doc_photo_url): ?><a href="<?php echo esc_url($r->doc_photo_url); ?>" target="_blank" class="sm-doc-link">الصورة</a><?php endif; ?>
@@ -159,10 +152,7 @@ $status_labels = [
                                 </div>
 
                                 <div style="margin-top: 25px; display:flex; gap:15px; border-top:1px solid #e2e8f0; padding-top:20px;">
-                                    <?php if($r->status === 'Payment Under Review'): ?>
-                                        <button onclick="processMembership(<?php echo $r->id; ?>, 'Payment Approved')" class="sm-btn" style="width:auto; background:#38a169;">تأكيد استلام الدفع</button>
-                                    <?php endif; ?>
-                                    <?php if($r->status === 'Payment Approved' || $r->status === 'Awaiting Physical Documents'): ?>
+                                    <?php if($r->status === 'Pending Review' || $r->status === 'Awaiting Physical Documents'): ?>
                                         <button onclick="processMembership(<?php echo $r->id; ?>, 'Under Final Review')" class="sm-btn" style="width:auto; background:#3182ce;">تأكيد استلام وفحص الأصول</button>
                                     <?php endif; ?>
                                     <button onclick="smPrintReqForm(<?php echo $r->id; ?>)" class="sm-btn sm-btn-outline" style="width:auto;">تحميل نموذج القيد PDF</button>

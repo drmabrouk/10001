@@ -44,10 +44,8 @@ class SM_Print_Manager {
                     $results = SM_DB::get_members($args);
 
                     if (!empty($results)) {
-                        SM_Finance::prefetch_data(array_map(function($m) { return $m->id; }, $results));
                         foreach ($results as $row) {
                             $item = [];
-                            $dues = null;
                             foreach ($fields as $f) {
                                 switch ($f) {
                                     case 'name': $item['الاسم'] = $row->name ?? '---'; break;
@@ -64,10 +62,6 @@ class SM_Print_Manager {
                                         $item['التخصص'] = $specs[$spec_val] ?? $spec_val;
                                         break;
                                     case 'governorate': $item['الفرع'] = SM_Settings::get_branch_name($row->governorate ?? ''); break;
-                                    case 'outstanding_fees':
-                                        if ($dues === null) $dues = SM_Finance::calculate_member_dues($row);
-                                        $item['المستحقات'] = number_format($dues['balance'] ?? 0, 2);
-                                        break;
                                     case 'phone': $item['الهاتف'] = $row->phone ?? '---'; break;
                                 }
                             }
@@ -76,83 +70,6 @@ class SM_Print_Manager {
                     }
                     break;
 
-                case 'finance':
-                    $title = 'تقرير العمليات المالية';
-                    $args = ['limit' => -1];
-                    if (!$all_records && !empty($ids)) $args['include'] = $ids;
-                    $results = SM_DB::get_payments($args);
-
-                    if (!empty($results)) {
-                        foreach ($results as $row) {
-                            $item = [];
-                            foreach ($fields as $f) {
-                                switch ($f) {
-                                    case 'invoice_code': $item['رقم الفاتورة'] = $row->digital_invoice_code ?? '---'; break;
-                                    case 'member_name': $item['اسم العضو'] = $row->member_name ?? 'N/A'; break;
-                                    case 'amount': $item['المبلغ'] = number_format($row->amount ?? 0, 2); break;
-                                    case 'payment_type': $item['النوع'] = $row->payment_type ?? '---'; break;
-                                    case 'payment_date': $item['التاريخ'] = $row->payment_date ?? '---'; break;
-                                    case 'governorate': $item['الفرع'] = !empty($row->member_gov) ? SM_Settings::get_branch_name($row->member_gov) : 'N/A'; break;
-                                }
-                            }
-                            $data[] = $item;
-                        }
-                    }
-                    break;
-
-                case 'practice_licenses':
-                    $title = 'سجل تصاريح مزاولة المهنة';
-                    $args = ['limit' => -1, 'only_with_license' => true];
-                    if (!$all_records && !empty($ids)) $args['include'] = $ids;
-                    if (!$is_admin && $my_gov) $args['governorate'] = $my_gov;
-                    $members = SM_DB::get_members($args);
-
-                    if (!empty($members)) {
-                        foreach ($members as $row) {
-                            $item = [];
-                            foreach ($fields as $f) {
-                                switch ($f) {
-                                    case 'license_number': $item['رقم الترخيص'] = $row->license_number ?? '---'; break;
-                                    case 'member_name': $item['اسم العضو'] = $row->name ?? '---'; break;
-                                    case 'issue_date': $item['تاريخ الإصدار'] = $row->license_issue_date ?? '---'; break;
-                                    case 'expiry_date': $item['تاريخ الانتهاء'] = $row->license_expiration_date ?? '---'; break;
-                                    case 'governorate': $item['الفرع'] = SM_Settings::get_branch_name($row->governorate ?? ''); break;
-                                    case 'specialization':
-                                        $specs = SM_Settings::get_specializations();
-                                        $spec_val = $row->specialization ?? '';
-                                        $item['التخصص'] = $specs[$spec_val] ?? $spec_val;
-                                        break;
-                                }
-                            }
-                            $data[] = $item;
-                        }
-                    }
-                    break;
-
-                case 'facility_licenses':
-                    $title = 'سجل تراخيص المنشآت';
-                    $args = ['limit' => -1, 'only_with_facility' => true];
-                    if (!$all_records && !empty($ids)) $args['include'] = $ids;
-                    if (!$is_admin && $my_gov) $args['governorate'] = $my_gov;
-                    $members = SM_DB::get_members($args);
-
-                    if (!empty($members)) {
-                        foreach ($members as $row) {
-                            $item = [];
-                            foreach ($fields as $f) {
-                                switch ($f) {
-                                    case 'facility_number': $item['رقم الترخيص'] = $row->facility_number ?? '---'; break;
-                                    case 'facility_name': $item['اسم المنشأة'] = $row->facility_name ?? '---'; break;
-                                    case 'owner_name': $item['المالك'] = $row->name ?? '---'; break;
-                                    case 'facility_category': $item['الفئة'] = $row->facility_category ?? '---'; break;
-                                    case 'expiry_date': $item['تاريخ الانتهاء'] = $row->facility_license_expiration_date ?? '---'; break;
-                                    case 'governorate': $item['الفرع'] = SM_Settings::get_branch_name($row->governorate ?? ''); break;
-                                }
-                            }
-                            $data[] = $item;
-                        }
-                    }
-                    break;
 
                 case 'services':
                     $title = 'إدارة الخدمات الرقمية';
@@ -164,7 +81,6 @@ class SM_Print_Manager {
                                 switch ($f) {
                                     case 'name': $item['الخدمة'] = $row->name; break;
                                     case 'category': $item['التصنيف'] = $row->category; break;
-                                    case 'fees': $item['الرسوم'] = number_format($row->fees, 2); break;
                                     case 'status': $item['الحالة'] = ($row->status === 'active' ? 'نشطة' : 'معطلة'); break;
                                     case 'requests_count':
                                         $reqs = SM_DB::get_service_requests(['service_id' => $row->id]);
@@ -216,10 +132,6 @@ class SM_Print_Manager {
                                     case 'phone': $item['الهاتف'] = $row->phone ?: '---'; break;
                                     case 'members_count':
                                         $item['الأعضاء'] = SM_DB::count_members(['governorate' => $row->slug]);
-                                        break;
-                                    case 'revenue':
-                                        $rev_stats = SM_DB_Finance::get_statistics(['governorate' => $row->slug]);
-                                        $item['الإيرادات'] = number_format($rev_stats['total_revenue'] ?? 0, 2);
                                         break;
                                 }
                             }

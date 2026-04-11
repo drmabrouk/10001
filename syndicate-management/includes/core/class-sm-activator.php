@@ -38,18 +38,7 @@ class SM_Activator {
             membership_start_date date,
             membership_expiration_date date,
             membership_status tinytext,
-            license_number tinytext,
-            license_issue_date date,
-            license_expiration_date date,
-            facility_number tinytext,
-            facility_name tinytext,
-            facility_license_issue_date date,
-            facility_license_expiration_date date,
-            facility_address text,
             sub_syndicate tinytext,
-            facility_category enum('A', 'B', 'C') DEFAULT 'C',
-            last_paid_membership_year int DEFAULT 0,
-            last_paid_license_year int DEFAULT 0,
             email tinytext,
             phone tinytext,
             alt_phone tinytext,
@@ -60,10 +49,6 @@ class SM_Activator {
             officer_id bigint(20),
             registration_date date,
             sort_order int DEFAULT 0,
-            facility_is_deleted tinyint(1) DEFAULT 0,
-            facility_deleted_at datetime DEFAULT NULL,
-            license_is_deleted tinyint(1) DEFAULT 0,
-            license_deleted_at datetime DEFAULT NULL,
             PRIMARY KEY  (id),
             UNIQUE KEY national_id (national_id),
             KEY wp_user_id (wp_user_id),
@@ -196,26 +181,6 @@ class SM_Activator {
             KEY user_id (user_id)
         ) $charset_collate;\n";
 
-        // Payments Table
-        $table_name = $wpdb->prefix . 'sm_payments';
-        $sql .= "CREATE TABLE $table_name (
-            id mediumint(9) NOT NULL AUTO_INCREMENT,
-            member_id mediumint(9) NOT NULL,
-            amount decimal(10,2) NOT NULL,
-            payment_type enum('membership', 'license', 'facility', 'other', 'penalty') NOT NULL,
-            payment_date date NOT NULL,
-            target_year int,
-            digital_invoice_code varchar(50),
-            paper_invoice_code varchar(50),
-            details_ar text,
-            notes text,
-            created_by bigint(20),
-            created_at datetime DEFAULT CURRENT_TIMESTAMP NOT NULL,
-            PRIMARY KEY  (id),
-            KEY member_id (member_id),
-            KEY created_by (created_by)
-        ) $charset_collate;\n";
-
         // Update Requests Table
         $table_name = $wpdb->prefix . 'sm_update_requests';
         $sql .= "CREATE TABLE $table_name (
@@ -242,7 +207,6 @@ class SM_Activator {
             requires_login tinyint(1) DEFAULT 1,
             is_deleted tinyint(1) DEFAULT 0,
             description text,
-            fees decimal(10,2) DEFAULT 0,
             required_fields text,
             selected_profile_fields text,
             status enum('active', 'suspended') DEFAULT 'active',
@@ -257,7 +221,6 @@ class SM_Activator {
             service_id mediumint(9) NOT NULL,
             member_id mediumint(9) NOT NULL,
             request_data text NOT NULL,
-            fees_paid decimal(10,2) DEFAULT 0,
             status enum('pending', 'processing', 'approved', 'rejected') DEFAULT 'pending',
             processed_by bigint(20),
             created_at datetime DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -290,9 +253,6 @@ class SM_Activator {
             phone tinytext,
             email tinytext,
             notes text,
-            payment_method varchar(50),
-            payment_reference varchar(100),
-            payment_screenshot_url text,
             doc_qualification_url text,
             doc_id_url text,
             doc_military_url text,
@@ -347,7 +307,7 @@ class SM_Activator {
         $sql .= "CREATE TABLE $table_name (
             id mediumint(9) NOT NULL AUTO_INCREMENT,
             member_id mediumint(9) NOT NULL,
-            category enum('licenses', 'certificates', 'receipts', 'other') NOT NULL,
+            category enum('certificates', 'other') NOT NULL,
             title varchar(255) NOT NULL,
             file_url text NOT NULL,
             file_type varchar(50),
@@ -462,21 +422,8 @@ class SM_Activator {
             KEY user_id (user_id)
         ) $charset_collate;\n";
 
-        // Professional Workflow Requests Table
-        $table_name = $wpdb->prefix . 'sm_professional_requests';
-        $sql .= "CREATE TABLE $table_name (
-            id mediumint(9) NOT NULL AUTO_INCREMENT,
-            member_id mediumint(9) NOT NULL,
-            request_type enum('permit_test', 'permit_renewal', 'facility_new', 'facility_renewal') NOT NULL,
-            status enum('pending', 'approved', 'rejected') DEFAULT 'pending',
-            admin_notes text,
-            created_at datetime DEFAULT CURRENT_TIMESTAMP NOT NULL,
-            processed_at datetime,
-            processed_by bigint(20),
-            PRIMARY KEY  (id),
-            KEY member_id (member_id),
-            KEY status (status)
-        ) $charset_collate;\n";
+        // Cleanup Removed Modules
+        self::cleanup_removed_modules();
 
         // Student Groups Table
         $table_name = $wpdb->prefix . 'sm_test_groups';
@@ -549,19 +496,11 @@ class SM_Activator {
             address text,
             manager varchar(255),
             description text,
-            bank_name varchar(100),
-            bank_branch varchar(100),
-            bank_iban varchar(50),
-            bank_local text,
-            digital_wallet varchar(20),
-            instapay_id varchar(100),
             postal_code varchar(20),
             logo_url text,
             latitude varchar(50),
             longitude varchar(50),
-            payment_methods text,
             privacy_settings text,
-            fees longtext,
             committees text,
             is_active tinyint(1) DEFAULT 1,
             created_at datetime DEFAULT CURRENT_TIMESTAMP,
@@ -645,7 +584,6 @@ class SM_Activator {
         self::fix_alerts_schema();
         self::fix_membership_requests_schema();
         self::fix_notification_logs_schema();
-        self::fix_prof_requests_schema();
         self::fix_certificates_schema();
         self::fix_research_schema();
         self::setup_roles();
@@ -837,14 +775,6 @@ class SM_Activator {
         }
     }
 
-    private static function fix_prof_requests_schema() {
-        global $wpdb;
-        $table_name = $wpdb->prefix . 'sm_professional_requests';
-        if ($wpdb->get_var("SHOW TABLES LIKE '$table_name'") != $table_name) return;
-
-        $wpdb->query("ALTER TABLE $table_name MODIFY request_type varchar(100) NOT NULL");
-    }
-
     private static function fix_certificates_schema() {
         global $wpdb;
         $table_name = $wpdb->prefix . 'sm_certificates';
@@ -918,16 +848,6 @@ class SM_Activator {
             $wpdb->query("ALTER TABLE $table_name ADD admin_notes text AFTER status");
         }
 
-        $cols = [
-            'transaction_code' => 'varchar(100)',
-            'payment_receipt_url' => 'text'
-        ];
-        foreach ($cols as $col => $def) {
-            $exists = $wpdb->get_results($wpdb->prepare("SHOW COLUMNS FROM $table_name LIKE %s", $col));
-            if (empty($exists)) {
-                $wpdb->query("ALTER TABLE $table_name ADD $col $def AFTER fees_paid");
-            }
-        }
     }
 
     private static function seed_notification_templates() {
@@ -939,21 +859,6 @@ class SM_Activator {
                 'body' => "السيد الزميل/ {member_name}\nتحية طيبة وبعد،،\n\nتود إدارة شؤون الأعضاء بنقابة الإصابات والتأهيل إحاطتكم علماً بقرب موعد انتهاء صلاحية عضويتكم النقابية لعام {year}.\nحرصاً منا على استمرار تمتعكم بكافة الخدمات النقابية والمزايا المهنية، يرجى التكرم ببدء إجراءات التجديد وسداد الرسوم المقررة في موعد أقصاه نهاية الشهر الحالي لتجنب غرامات التأخير.\n\nيمكنكم السداد عبر المنصة الرقمية أو بالتوجه لأقرب فرع نقابي.\n\nوتفضلوا بقبول فائق الاحترام والتقدير،،",
                 'days_before' => 30
             ],
-            'license_practice' => [
-                'subject' => 'تنبيه مهني: انتهاء صلاحية تصريح مزاولة المهنة',
-                'body' => "السيد الزميل/ {member_name}\nتحية طيبة وبعد،،\n\nنحيط سيادتكم علماً بأن تصريح مزاولة المهنة الخاص بكم والمقيد بسجلات النقابة تنتهي صلاحيته في {expiry_date}.\nيرجى التوجه لإدارة التراخيص أو استخدام البوابة الرقمية لتقديم طلب التجديد واستيفاء المتطلبات المهنية اللازمة لضمان قانونية الممارسة المهنية.\n\nمع تمنياتنا لكم بدوام التوفيق والسداد،،",
-                'days_before' => 30
-            ],
-            'license_facility' => [
-                'subject' => 'إشعار إداري: تجديد ترخيص المنشأة المهنية',
-                'body' => "السيد الزميل/ {member_name}\nتحية طيبة وبعد،،\n\nبالإشارة إلى السجلات الإدارية للمنشآت، نود إخطاركم بأن موعد تجديد ترخيص المنشأة ({facility_name}) يحل في {expiry_date}.\nيرجى سرعة مراجعة النقابة العامة/الفرعية لتجديد التراخيص والاعتمادات اللازمة لتجنب اتخاذ الإجراءات القانونية المترتبة على انتهاء الصلاحية.\n\nشاكرين لكم تعاونكم الدائم،،",
-                'days_before' => 30
-            ],
-            'payment_reminder' => [
-                'subject' => 'إشعار مالي: تسوية مستحقات مالية متأخرة',
-                'body' => "السيد الزميل/ {member_name}\nتحية طيبة وبعد،،\n\nنلفت انتباه سيادتكم بوجود مبالغ مالية مستحقة على حسابكم الشخصي لدى النقابة بقيمة إجمالية {balance} ج.م.\nنرجو منكم التكرم بسرعة تسوية هذه المبالغ لضمان عدم توقف الخدمات النقابية المقدمة لكم.\n\nيمكنكم الاطلاع على تفاصيل المديونية عبر حسابكم في المنصة الرقمية.\n\nإدارة الشؤون المالية،،",
-                'days_before' => 0
-            ],
             'welcome_activation' => [
                 'subject' => 'اعتماد: تفعيل الحساب الرسمي بالمنصة الرقمية النقابية',
                 'body' => "السيد الزميل/ {member_name}\nتحية طيبة وبعد،،\n\nيسعدنا الترحيب بكم في المنصة الرقمية الرسمية لنقابة الإصابات والتأهيل. تم تفعيل حسابكم بنجاح وأصبح بإمكانكم الآن الاستفادة من كافة الخدمات الإلكترونية والتدريبية والمهنية.\n\nرقم عضويتكم المعتمد: {membership_number}\n\nنحن هنا لخدمتكم دائماً،،",
@@ -962,16 +867,6 @@ class SM_Activator {
             'admin_alert' => [
                 'subject' => 'تنبيه إداري رسمي عاجل',
                 'body' => "السيد الزميل/ {member_name}\nتحية طيبة وبعد،،\n\nنحيطكم علماً بالقرار/الإجراء الإداري التالي:\n\n{alert_message}\n\nنرجو الالتزام بما ورد أعلاه والعمل بموجبه.\n\nالأمانة العامة للنقابة،،",
-                'days_before' => 0
-            ],
-            'fine_notification' => [
-                'subject' => 'إشعار قانوني: فرض غرامة إدارية نتيجة تأخير السداد',
-                'body' => "السيد الزميل/ {member_name}\nتحية طيبة وبعد،،\n\nنحيطكم علماً بأنه قد تقرر تقييد غرامة تأخير إدارية على حسابكم بقيمة {amount} ج.م نظراً لتجاوز الموعد القانوني المحدد للسداد.\nنحثكم على سرعة تسوية الأوضاع المالية لتفادي تراكم المزيد من الغرامات أو تعليق العضوية.\n\nإدارة الشؤون القانونية والمالية،،",
-                'days_before' => 0
-            ],
-            'financial_alert' => [
-                'subject' => 'تنبيه مالي عاجل: تراكم مديونيات سنوية',
-                'body' => "السيد الزميل/ {member_name}\nتحية طيبة وبعد،،\n\nنحيط سيادتكم علماً بوجود مديونيات متراكمة على حسابكم النقابي منذ عام {year}. إن عدم تسوية هذه المديونيات يؤثر بشكل مباشر على استمرارية التغطية التأمينية والخدمات النقابية والمهنية المكفولة لكم.\n\nيرجى سرعة السداد أو التواصل مع القسم المالي لبحث سبل التسوية.\n\nإدارة التحصيل والموارد المالية،،",
                 'days_before' => 0
             ],
             'event_invitation' => [
@@ -1090,8 +985,6 @@ class SM_Activator {
             'sm_manage_system' => true,  // Advanced settings, resets, etc.
             'sm_manage_users' => true,   // System staff management
             'sm_manage_members' => true, // View/Edit members
-            'sm_manage_finance' => true, // Financial operations
-            'sm_manage_licenses' => true,
             'sm_print_reports' => true,
             'sm_full_access' => true,    // Global view (across all branches)
             'sm_branch_access' => true,  // Restricted to assigned branch
@@ -1111,8 +1004,6 @@ class SM_Activator {
         $general_officer_caps = array(
             'read' => true,
             'sm_manage_members' => true,
-            'sm_manage_finance' => true,
-            'sm_manage_licenses' => true,
             'sm_print_reports' => true,
             'sm_full_access' => true,
             'sm_manage_archive' => true,
@@ -1126,8 +1017,6 @@ class SM_Activator {
         $branch_officer_caps = array(
             'read' => true,
             'sm_manage_members' => true,
-            'sm_manage_finance' => true,
-            'sm_manage_licenses' => true,
             'sm_print_reports' => true,
             'sm_branch_access' => true,
             'sm_manage_archive' => true
@@ -1243,19 +1132,6 @@ class SM_Activator {
             $wpdb->query("ALTER TABLE $table_name ADD is_deleted tinyint(1) DEFAULT 0 AFTER sort_order");
         }
 
-        $cols = [
-            'facility_is_deleted' => 'tinyint(1) DEFAULT 0',
-            'facility_deleted_at' => 'datetime DEFAULT NULL',
-            'license_is_deleted'  => 'tinyint(1) DEFAULT 0',
-            'license_deleted_at'  => 'datetime DEFAULT NULL'
-        ];
-
-        foreach ($cols as $col => $def) {
-            $exists = $wpdb->get_results($wpdb->prepare("SHOW COLUMNS FROM $table_name LIKE %s", $col));
-            if (empty($exists)) {
-                $wpdb->query("ALTER TABLE $table_name ADD $col $def");
-            }
-        }
     }
 
     private static function fix_branches_schema() {
@@ -1264,19 +1140,11 @@ class SM_Activator {
         if ($wpdb->get_var("SHOW TABLES LIKE '$table_name'") != $table_name) return;
 
         $cols = [
-            'bank_name' => 'varchar(100)',
-            'bank_branch' => 'varchar(100)',
-            'bank_iban' => 'varchar(50)',
-            'bank_local' => 'text',
-            'digital_wallet' => 'varchar(20)',
-            'instapay_id' => 'varchar(100)',
             'postal_code' => 'varchar(20)',
             'logo_url' => 'text',
             'latitude' => 'varchar(50)',
             'longitude' => 'varchar(50)',
-            'payment_methods' => 'text',
             'privacy_settings' => 'text',
-            'fees' => 'longtext',
             'committees' => 'text',
             'is_active' => 'tinyint(1) DEFAULT 1'
         ];
@@ -1426,6 +1294,80 @@ class SM_Activator {
             $exists = $wpdb->get_results($wpdb->prepare("SHOW COLUMNS FROM $view_table LIKE %s", 'is_dismissed'));
             if (empty($exists)) {
                 $wpdb->query("ALTER TABLE $view_table ADD is_dismissed tinyint(1) DEFAULT 0 AFTER acknowledged");
+            }
+        }
+    }
+
+    public static function cleanup_removed_modules() {
+        global $wpdb;
+        $tables = [
+            $wpdb->prefix . 'sm_payments',
+            $wpdb->prefix . 'sm_professional_requests'
+        ];
+        foreach ($tables as $table) {
+            $wpdb->query("DROP TABLE IF EXISTS $table");
+        }
+
+        $members_table = $wpdb->prefix . 'sm_members';
+        $columns_to_remove = [
+            'last_paid_membership_year',
+            'license_number',
+            'license_issue_date',
+            'license_expiration_date',
+            'facility_name',
+            'facility_number',
+            'facility_category',
+            'facility_license_issue_date',
+            'facility_license_expiration_date'
+        ];
+        foreach ($columns_to_remove as $col) {
+            $exists = $wpdb->get_results("SHOW COLUMNS FROM $members_table LIKE '$col'");
+            if (!empty($exists)) {
+                $wpdb->query("ALTER TABLE $members_table DROP COLUMN $col");
+            }
+        }
+
+        $req_table = $wpdb->prefix . 'sm_membership_requests';
+        $req_cols = [
+            'payment_method',
+            'payment_reference',
+            'payment_screenshot_url'
+        ];
+        foreach ($req_cols as $col) {
+            $exists = $wpdb->get_results("SHOW COLUMNS FROM $req_table LIKE '$col'");
+            if (!empty($exists)) {
+                $wpdb->query("ALTER TABLE $req_table DROP COLUMN $col");
+            }
+        }
+
+        $srv_table = $wpdb->prefix . 'sm_service_requests';
+        $srv_cols = [
+            'fees_paid',
+            'transaction_code',
+            'payment_receipt_url'
+        ];
+        foreach ($srv_cols as $col) {
+            $exists = $wpdb->get_results("SHOW COLUMNS FROM $srv_table LIKE '$col'");
+            if (!empty($exists)) {
+                $wpdb->query("ALTER TABLE $srv_table DROP COLUMN $col");
+            }
+        }
+
+        $branch_table = $wpdb->prefix . 'sm_branches_data';
+        $br_cols = [
+            'bank_name',
+            'bank_branch',
+            'bank_iban',
+            'bank_local',
+            'digital_wallet',
+            'instapay_id',
+            'payment_methods',
+            'fees'
+        ];
+        foreach ($br_cols as $col) {
+            $exists = $wpdb->get_results("SHOW COLUMNS FROM $branch_table LIKE '$col'");
+            if (!empty($exists)) {
+                $wpdb->query("ALTER TABLE $branch_table DROP COLUMN $col");
             }
         }
     }

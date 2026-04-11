@@ -158,7 +158,6 @@ class SM_Admin {
         if (!isset($_POST['sm_admin_action']) &&
             !isset($_POST['sm_save_settings_unified']) &&
             !isset($_POST['sm_save_appearance']) &&
-            !isset($_POST['sm_save_finance_settings']) &&
             !isset($_POST['sm_save_policies_action']) &&
             !isset($_POST['sm_save_academic_options'])) {
             return;
@@ -226,25 +225,6 @@ class SM_Admin {
                 'button_style' => sanitize_text_field($_POST['button_style'])
             ]);
             wp_redirect(add_query_arg(['sm_tab' => 'global-settings', 'sub' => 'design', 'settings_saved' => 1], wp_get_referer()));
-            exit;
-        }
-
-        if (isset($_POST['sm_save_finance_settings'])) {
-            SM_Settings::save_finance_settings([
-                'membership_new' => floatval($_POST['membership_new']),
-                'membership_renewal' => floatval($_POST['membership_renewal']),
-                'membership_penalty' => floatval($_POST['membership_penalty']),
-                'card_print_fee' => floatval($_POST['card_print_fee']),
-                'license_new' => floatval($_POST['license_new']),
-                'license_renewal' => floatval($_POST['license_renewal']),
-                'license_penalty' => floatval($_POST['license_penalty']),
-                'test_entry_fee' => floatval($_POST['test_entry_fee']),
-                'facility_a' => floatval($_POST['facility_a']),
-                'facility_b' => floatval($_POST['facility_b']),
-                'facility_c' => floatval($_POST['facility_c']),
-                'admin_service_fee' => floatval($_POST['admin_service_fee'])
-            ]);
-            wp_redirect(add_query_arg(['sm_tab' => 'global-settings', 'sub' => 'finance', 'settings_saved' => 1], wp_get_referer()));
             exit;
         }
 

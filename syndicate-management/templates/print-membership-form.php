@@ -117,15 +117,6 @@ $branch_name = SM_Settings::get_branch_name($r->governorate);
         </div>
     </div>
 
-    <div class="section">
-        <div class="section-header">رابعاً: بيانات سداد الرسوم (للاستخدام الإداري)</div>
-        <div class="grid">
-            <div class="grid-item"><div class="label">طريقة السداد:</div><div class="value"><?php echo esc_html($r->payment_method ?: '---'); ?></div></div>
-            <div class="grid-item"><div class="label">رقم المرجع:</div><div class="value"><?php echo esc_html($r->payment_reference ?: '---'); ?></div></div>
-            <div class="grid-item"><div class="label">المبلغ المسدد:</div><div class="value">........................ ج.م</div></div>
-            <div class="grid-item"><div class="label">رقم إيصال التوريد:</div><div class="value">........................</div></div>
-        </div>
-    </div>
 
     <div class="footer">
         <p style="font-weight: 700;">إقرار من مقدم الطلب:</p>

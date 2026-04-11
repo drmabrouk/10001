@@ -168,39 +168,6 @@
         window.location.href = '<?php echo admin_url('admin-ajax.php'); ?>?action=sm_download_stored_backup&filename=' + filename;
     };
 
-    window.smSubmitPayment = function(btn) {
-        const form = document.getElementById('record-payment-form');
-        if (!form) return;
-        const action = 'sm_record_payment_ajax';
-        const formData = new FormData(form);
-        if (!formData.has('action')) formData.append('action', action);
-        if (!formData.has('nonce')) formData.append('nonce', '<?php echo wp_create_nonce("sm_finance_action"); ?>');
-
-        btn.disabled = true;
-        btn.innerText = 'جاري المعالجة...';
-
-        fetch(ajaxurl + '?action=' + action, { method: 'POST', body: formData })
-        .then(r => r.json())
-        .then(res => {
-            if (res.success) {
-                smShowNotification('تم تسجيل الدفعة بنجاح');
-                const midField = form.querySelector('[name="member_id"]');
-                if (typeof smOpenFinanceModal === 'function' && midField) {
-                    smOpenFinanceModal(midField.value);
-                } else {
-                    location.reload();
-                }
-            } else {
-                smHandleAjaxError(res.data, 'فشل تسجيل الدفعة');
-                btn.disabled = false;
-                btn.innerText = 'تأكيد استلام المبلغ';
-            }
-        }).catch(err => {
-            smHandleAjaxError(err);
-            btn.disabled = false;
-            btn.innerText = 'تأكيد استلام المبلغ';
-        });
-    };
 
     // MEDIA UPLOADER FOR LOGO
     window.smDeleteGovData = function() {
@@ -468,7 +435,6 @@
 
         let html = '<div class="sm-table-container"><table class="sm-table sm-table-dense"><thead><tr>';
         if (key === 'members_vs_users') html += '<th>الاسم</th><th>الرقم القومي</th>';
-        else if (key === 'orphaned_payments') html += '<th>المبلغ</th><th>التاريخ</th><th>ID العضو</th>';
         else if (key === 'governorate_consistency') html += '<th>الاسم</th><th>فرع العضو</th><th>فرع المستخدم</th>';
         else if (key === 'schema_integrity') html += '<th>اسم الجدول المفقود</th>';
         else if (key === 'performance_metrics') html += '<th>الاستعلام</th><th>الوقت (ثانية)</th>';
@@ -478,7 +444,6 @@
         items.forEach(it => {
             html += '<tr>';
             if (key === 'members_vs_users') html += `<td>${it.name}</td><td>${it.national_id}</td>`;
-            else if (key === 'orphaned_payments') html += `<td>${it.amount}</td><td>${it.payment_date}</td><td>${it.member_id}</td>`;
             else if (key === 'governorate_consistency') html += `<td>${it.name}</td><td>${it.member_gov}</td><td>${it.user_gov}</td>`;
             else if (key === 'schema_integrity') html += `<td>${it}</td>`;
             else if (key === 'performance_metrics') html += `<td style="font-size:9px;">${it.query}</td><td>${it.time}</td>`;
@@ -534,28 +499,6 @@
         frame.open();
     };
 
-    window.smOpenFinanceModal = function(memberId) {
-        const modal = document.getElementById('sm-finance-member-modal');
-        const body = document.getElementById('sm-finance-modal-body');
-        if (!modal || !body) return;
-        modal.style.display = 'flex';
-        body.innerHTML = '<div style="text-align:center; padding: 15px;">جاري تحميل البيانات...</div>';
-
-        const action = 'sm_get_member_finance_html';
-        fetch(ajaxurl + '?action=' + action + '&member_id=' + memberId + '&nonce=<?php echo wp_create_nonce("sm_admin_action"); ?>')
-        .then(r => r.json())
-        .then(res => {
-            if (res.success) {
-                body.innerHTML = res.data.html;
-            } else {
-                smHandleAjaxError(res);
-                body.innerHTML = '<div style="color:red; text-align:center; padding: 20px;">فشل تحميل البيانات المالية.</div>';
-            }
-        }).catch(err => {
-            smHandleAjaxError(err);
-            body.innerHTML = '<div style="color:red; text-align:center; padding: 20px;">حدث خطأ في الاتصال.</div>';
-        });
-    };
 
     window.addEventListener('load', function() {
         const urlParams = new URLSearchParams(window.location.search);
@@ -650,8 +593,7 @@
     };
 
     const alertTemplates = {
-        payment: { title: 'تذكير بسداد الرسوم', message: 'نود تذكيركم بضرورة سداد رسوم العضوية المتأخرة لتجنب غرامات التأخير ولضمان استمرار الخدمات.', severity: 'warning', must_acknowledge: 1 },
-        expiry: { title: 'تنبيه: انتهاء صلاحية العضوية', message: 'عضويتكم ستنتهي قريباً، يرجى التوجه لقسم المالية أو السداد إلكترونياً لتجديد العضوية.', severity: 'critical', must_acknowledge: 1 },
+        expiry: { title: 'تنبيه: انتهاء صلاحية العضوية', message: 'عضويتكم ستنتهي قريباً، يرجى تجديد العضوية.', severity: 'critical', must_acknowledge: 1 },
         maintenance: { title: 'إعلان صيانة النظام', message: 'سيتم إيقاف النظام مؤقتاً لأعمال الصيانة الدورية يوم الجمعة القادم من الساعة 2 صباحاً وحتى 6 صباحاً.', severity: 'info', must_acknowledge: 0 },
         docs: { title: 'تذكير باستكمال الوثائق', message: 'يرجى مراجعة ملفكم الشخصي ورفع الوثائق المطلوبة لاستكمال ملف العضوية الرقمي.', severity: 'info', must_acknowledge: 0 },
         urgent: { title: 'قرار إداري عاجل', message: 'بناءً على اجتماع مجلس الإدارة الأخير، تقرر البدء في تنفيذ الآلية الجديدة لتوزيع الحوافز المهنية.', severity: 'critical', must_acknowledge: 1 }
@@ -709,41 +651,12 @@
                 { id: 'professional_grade', label: 'الدرجة الوظيفية' },
                 { id: 'specialization', label: 'التخصص' },
                 { id: 'governorate', label: 'الفرع' },
-                { id: 'phone', label: 'رقم الهاتف' },
-                { id: 'outstanding_fees', label: 'المستحقات المالية' }
-            ];
-        } else if (module === 'finance') {
-            fields = [
-                { id: 'invoice_code', label: 'رقم الفاتورة' },
-                { id: 'member_name', label: 'اسم العضو' },
-                { id: 'amount', label: 'المبلغ' },
-                { id: 'payment_type', label: 'نوع الدفع' },
-                { id: 'payment_date', label: 'التاريخ' },
-                { id: 'governorate', label: 'الفرع' }
-            ];
-        } else if (module === 'practice_licenses') {
-            fields = [
-                { id: 'license_number', label: 'رقم الترخيص' },
-                { id: 'member_name', label: 'اسم العضو' },
-                { id: 'issue_date', label: 'تاريخ الإصدار' },
-                { id: 'expiry_date', label: 'تاريخ الانتهاء' },
-                { id: 'governorate', label: 'الفرع' },
-                { id: 'specialization', label: 'التخصص' }
-            ];
-        } else if (module === 'facility_licenses') {
-            fields = [
-                { id: 'facility_number', label: 'رقم الترخيص' },
-                { id: 'facility_name', label: 'اسم المنشأة' },
-                { id: 'owner_name', label: 'المالك' },
-                { id: 'facility_category', label: 'الفئة' },
-                { id: 'expiry_date', label: 'تاريخ الانتهاء' },
-                { id: 'governorate', label: 'الفرع' }
+                { id: 'phone', label: 'رقم الهاتف' }
             ];
         } else if (module === 'services') {
             fields = [
                 { id: 'name', label: 'اسم الخدمة الرقمية' },
                 { id: 'category', label: 'تصنيف الخدمة' },
-                { id: 'fees', label: 'قيمة الرسوم المقررة' },
                 { id: 'status', label: 'الحالة التشغيلية' },
                 { id: 'requests_count', label: 'إجمالي طلبات الخدمة' }
             ];
@@ -760,8 +673,7 @@
                 { id: 'name', label: 'اسم الفرع النقابي' },
                 { id: 'manager', label: 'اسم مدير الفرع' },
                 { id: 'phone', label: 'رقم تواصل الفرع' },
-                { id: 'members_count', label: 'إجمالي الأعضاء المقيدين' },
-                { id: 'revenue', label: 'إجمالي إيرادات الفرع' }
+                { id: 'members_count', label: 'إجمالي الأعضاء المقيدين' }
             ];
         }
 
@@ -787,7 +699,7 @@
 
         let ids = [];
         if (recordMode === 'selected') {
-            const checkboxes = document.querySelectorAll('.member-checkbox:checked, .payment-checkbox:checked');
+            const checkboxes = document.querySelectorAll('.member-checkbox:checked');
             ids = Array.from(checkboxes).map(cb => cb.value);
             if (ids.length === 0) {
                 smShowNotification('يرجى اختيار السجلات المراد طباعتها من الجدول أولاً', true);
@@ -918,9 +830,7 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
 
             <?php if ($is_admin || $is_general_officer || $is_branch_officer): ?>
                 <div style="display: flex; gap: 10px;">
-                    <button onclick="window.location.href='<?php echo add_query_arg('sm_tab', 'global-archive'); ?>&sub_tab=finance'" class="sm-btn" style="background: #e67e22; height: 38px; font-size: 11px; color: white !important; width: auto;"><span class="dashicons dashicons-portfolio" style="font-size: 16px; margin-top: 4px;"></span> قسم الأرشيف الرقمي</button>
-                    <button onclick="window.location.href='<?php echo add_query_arg('sm_tab', 'practice-licenses'); ?>&action=new'" class="sm-btn" style="background: #2c3e50; height: 38px; font-size: 11px; color: white !important; width: auto;" title="إصدار تصريح جديد">+ إصدار تصريح</button>
-                    <button onclick="window.location.href='<?php echo add_query_arg('sm_tab', 'facility-licenses'); ?>&action=new'" class="sm-btn" style="background: #27ae60; height: 38px; font-size: 11px; color: white !important; width: auto;" title="تسجيل منشأة أو مؤسسة">+ تسجيل منشأة</button>
+                    <button onclick="window.location.href='<?php echo add_query_arg('sm_tab', 'global-archive'); ?>'" class="sm-btn" style="background: #e67e22; height: 38px; font-size: 11px; color: white !important; width: auto;"><span class="dashicons dashicons-portfolio" style="font-size: 16px; margin-top: 4px;"></span> قسم الأرشيف الرقمي</button>
                 </div>
             <?php endif; ?>
 
@@ -943,31 +853,16 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                 </li>
 
                 <?php if (SM_Settings::can_role_access($user_role, 'members')): ?>
-                    <li class="sm-sidebar-item <?php echo in_array($active_tab, ['members', 'update-requests', 'membership-requests', 'professional-requests']) ? 'sm-active' : ''; ?>">
+                    <li class="sm-sidebar-item <?php echo in_array($active_tab, ['members', 'update-requests', 'membership-requests']) ? 'sm-active' : ''; ?>">
                         <a href="<?php echo add_query_arg('sm_tab', 'members'); ?>" class="sm-sidebar-link"><span class="dashicons dashicons-groups"></span> <?php echo $labels['tab_members']; ?></a>
-                        <ul class="sm-sidebar-dropdown" style="display: <?php echo in_array($active_tab, ['members', 'update-requests', 'membership-requests', 'professional-requests']) ? 'block' : 'none'; ?>;">
+                        <ul class="sm-sidebar-dropdown" style="display: <?php echo in_array($active_tab, ['members', 'update-requests', 'membership-requests']) ? 'block' : 'none'; ?>;">
                             <li><a href="<?php echo add_query_arg('sm_tab', 'members'); ?>" class="<?php echo $active_tab == 'members' ? 'sm-sub-active' : ''; ?>"><span class="dashicons dashicons-admin-users"></span> قائمة الأعضاء</a></li>
                             <li><a href="<?php echo add_query_arg('sm_tab', 'membership-requests'); ?>" class="<?php echo $active_tab == 'membership-requests' ? 'sm-sub-active' : ''; ?>"><span class="dashicons dashicons-plus-alt"></span> طلبات العضوية</a></li>
                             <li><a href="<?php echo add_query_arg('sm_tab', 'update-requests'); ?>" class="<?php echo $active_tab == 'update-requests' ? 'sm-sub-active' : ''; ?>"><span class="dashicons dashicons-edit"></span> طلبات التحديث</a></li>
-                            <li><a href="<?php echo add_query_arg('sm_tab', 'professional-requests'); ?>" class="<?php echo $active_tab == 'professional-requests' ? 'sm-sub-active' : ''; ?>"><span class="dashicons dashicons-awards"></span> طلبات الترقية والمهنة</a></li>
                         </ul>
                     </li>
                 <?php endif; ?>
 
-                <?php if (SM_Settings::can_role_access($user_role, 'finance')): ?>
-                    <li class="sm-sidebar-item <?php echo $active_tab == 'finance' ? 'sm-active' : ''; ?>">
-                        <a href="<?php echo add_query_arg('sm_tab', 'finance'); ?>" class="sm-sidebar-link"><span class="dashicons dashicons-money-alt"></span> المحاسبة والمالية</a>
-                    </li>
-                <?php endif; ?>
-
-                <?php if (SM_Settings::can_role_access($user_role, 'licenses')): ?>
-                    <li class="sm-sidebar-item <?php echo $active_tab == 'practice-licenses' ? 'sm-active' : ''; ?>">
-                        <a href="<?php echo add_query_arg('sm_tab', 'practice-licenses'); ?>" class="sm-sidebar-link"><span class="dashicons dashicons-id-alt"></span> قسم تصاريح مزاولة المهنة</a>
-                    </li>
-                    <li class="sm-sidebar-item <?php echo $active_tab == 'facility-licenses' ? 'sm-active' : ''; ?>">
-                        <a href="<?php echo add_query_arg('sm_tab', 'facility-licenses'); ?>" class="sm-sidebar-link"><span class="dashicons dashicons-building"></span> تراخيص المنشآت</a>
-                    </li>
-                <?php endif; ?>
 
                 <?php if (SM_Settings::can_role_access($user_role, 'services')): ?>
                     <li class="sm-sidebar-item <?php echo $active_tab == 'digital-services' ? 'sm-active' : ''; ?>">
@@ -1015,7 +910,6 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                         <ul class="sm-sidebar-dropdown" style="display: <?php echo $active_tab == 'global-settings' ? 'block' : 'none'; ?>;">
                             <li><a href="<?php echo add_query_arg('sm_tab', 'global-settings'); ?>&sub=init" class="<?php echo (!isset($_GET['sub']) || $_GET['sub'] == 'init') ? 'sm-sub-active' : ''; ?>"><span class="dashicons dashicons-admin-tools"></span> تهيئة النظام</a></li>
                             <li><a href="<?php echo add_query_arg('sm_tab', 'global-settings'); ?>&sub=academic" class="<?php echo ($_GET['sub'] ?? '') == 'academic' ? 'sm-sub-active' : ''; ?>"><span class="dashicons dashicons-welcome-learn-more"></span> مسميات الحقول</a></li>
-                            <li><a href="<?php echo add_query_arg('sm_tab', 'global-settings'); ?>&sub=finance" class="<?php echo ($_GET['sub'] ?? '') == 'finance' ? 'sm-sub-active' : ''; ?>"><span class="dashicons dashicons-money-alt"></span> الرسوم والغرامات</a></li>
                             <li><a href="<?php echo add_query_arg('sm_tab', 'global-settings'); ?>&sub=notifications" class="<?php echo ($_GET['sub'] ?? '') == 'notifications' ? 'sm-sub-active' : ''; ?>"><span class="dashicons dashicons-email"></span> التنبيهات والبريد</a></li>
                         </ul>
                     </li>
@@ -1050,7 +944,6 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                 case 'members':
                 case 'membership-requests':
                 case 'update-requests':
-                case 'professional-requests':
                 case 'deleted-members':
                     if ($is_admin || current_user_can('sm_manage_members')) {
                         ?>
@@ -1061,7 +954,6 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                                 <a href="<?php echo add_query_arg('sm_tab', 'members'); ?>" class="sm-tab-btn <?php echo $active_tab == 'members' ? 'sm-active' : ''; ?>" style="text-decoration:none;">قائمة الأعضاء</a>
                                 <a href="<?php echo add_query_arg('sm_tab', 'membership-requests'); ?>" class="sm-tab-btn <?php echo $active_tab == 'membership-requests' ? 'sm-active' : ''; ?>" style="text-decoration:none;">طلبات العضوية الجديدة</a>
                                 <a href="<?php echo add_query_arg('sm_tab', 'update-requests'); ?>" class="sm-tab-btn <?php echo $active_tab == 'update-requests' ? 'sm-active' : ''; ?>" style="text-decoration:none;">طلبات تحديث البيانات</a>
-                                <a href="<?php echo add_query_arg('sm_tab', 'professional-requests'); ?>" class="sm-tab-btn <?php echo $active_tab == 'professional-requests' ? 'sm-active' : ''; ?>" style="text-decoration:none;">طلبات الترقية والمهنة</a>
                                 <a href="<?php echo add_query_arg('sm_tab', 'deleted-members'); ?>" class="sm-tab-btn <?php echo $active_tab == 'deleted-members' ? 'sm-active' : ''; ?>" style="text-decoration:none;">الأعضاء المحذوفين (الأرشيف)</a>
                             </div>
 
@@ -1070,7 +962,6 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                                 if ($active_tab == 'members') include SM_PLUGIN_DIR . 'templates/admin-members.php';
                                 elseif ($active_tab == 'membership-requests') include SM_PLUGIN_DIR . 'templates/admin-membership-requests.php';
                                 elseif ($active_tab == 'update-requests') include SM_PLUGIN_DIR . 'templates/admin-update-requests.php';
-                                elseif ($active_tab == 'professional-requests') include SM_PLUGIN_DIR . 'templates/admin-professional-requests.php';
                                 elseif ($active_tab == 'deleted-members') include SM_PLUGIN_DIR . 'templates/admin-members.php';
                                 ?>
                             </div>
@@ -1079,29 +970,6 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                     }
                     break;
 
-                case 'finance':
-                    if (SM_Settings::can_role_access($user_role, 'finance')) {
-                        include SM_PLUGIN_DIR . 'templates/admin-finance.php';
-                    }
-                    break;
-
-                case 'financial-logs':
-                    if (SM_Settings::can_role_access($user_role, 'finance')) {
-                        include SM_PLUGIN_DIR . 'templates/admin-financial-logs.php';
-                    }
-                    break;
-
-                case 'practice-licenses':
-                    if (SM_Settings::can_role_access($user_role, 'licenses')) {
-                        include SM_PLUGIN_DIR . 'templates/admin-practice-licenses.php';
-                    }
-                    break;
-
-                case 'facility-licenses':
-                    if (SM_Settings::can_role_access($user_role, 'licenses')) {
-                        include SM_PLUGIN_DIR . 'templates/admin-facility-licenses.php';
-                    }
-                    break;
 
 
                 case 'messaging':
@@ -1119,9 +987,6 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                     break;
 
                 case 'permit-status':
-                case 'license-status':
-                    include SM_PLUGIN_DIR . 'templates/public-member-licenses.php';
-                    break;
 
 
 
@@ -1204,8 +1069,6 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                                     ];
                                     $all_modules = [
                                         'members' => 'إدارة الأعضاء',
-                                        'finance' => 'المالية والمحاسبة',
-                                        'licenses' => 'التراخيص',
                                         'services' => 'إدارة الخدمات الرقمية',
                                         'education' => 'الاختبارات والتعليم',
                                         'messaging' => 'المراسلات',
@@ -1215,8 +1078,6 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                                         'add_member' => 'إضافة عضو',
                                         'edit_member' => 'تعديل عضو',
                                         'delete_member' => 'حذف عضو',
-                                        'record_payment' => 'تسجيل دفع',
-                                        'issue_license' => 'إصدار ترخيص',
                                         'print_reports' => 'طباعة التقارير'
                                     ];
                                     ?>
@@ -1290,7 +1151,7 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                                             <tbody>
                                                 <tr>
                                                     <td><code>[sm_admin]</code></td>
-                                                    <td><strong>لوحة التحكم الرئيسية:</strong> الواجهة الشاملة للأعضاء والإدارة. تعرض الاحصائيات، قائمة الأعضاء، الطلبات، والمالية بناءً على صلاحيات المستخدم.</td>
+                                                    <td><strong>لوحة التحكم الرئيسية:</strong> الواجهة الشاملة للأعضاء والإدارة. تعرض الاحصائيات، قائمة الأعضاء، والطلبات بناءً على صلاحيات المستخدم.</td>
                                                 </tr>
                                                 <tr>
                                                     <td><code>[sm_login]</code></td>
@@ -1334,12 +1195,12 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                                             </ul>
                                         </div>
                                         <div style="background:#f8fafc; padding:20px; border-radius:10px; border-right:4px solid #38a169;">
-                                            <h5 style="margin-top:0;">النظام المالي والمحاسبي</h5>
+                                            <h5 style="margin-top:0;">إدارة الخدمات والطلبات</h5>
                                             <ul style="font-size:12px; line-height:1.8; color:#4a5568;">
-                                                <li>احتساب تلقائي للرسوم السنوية وغرامات التأخير.</li>
-                                                <li>إصدار فواتير وسندات قبض إلكترونية مع أكواد تتبع.</li>
-                                                <li>تحليل الإيرادات عبر مخططات بيانية تفاعلية (Daily Trends).</li>
-                                                <li>إدارة رسوم تراخيص المنشآت الرياضية بفئاتها المختلفة.</li>
+                                                <li>تتبع شامل لدورات حياة طلبات الخدمات الرقمية.</li>
+                                                <li>أرشفة ذكية لكافة المستندات والشهادات المصدرة.</li>
+                                                <li>نظام تواصل مباشر بين الأعضاء وفروع النقابة.</li>
+                                                <li>إدارة فروع اللجان والتقارير الدورية بكفاءة عالية.</li>
                                             </ul>
                                         </div>
                                         <div style="background:#f8fafc; padding:20px; border-radius:10px; border-right:4px solid #3182ce;">
@@ -1352,12 +1213,12 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                                             </ul>
                                         </div>
                                         <div style="background:#f8fafc; padding:20px; border-radius:10px; border-right:4px solid #805ad5;">
-                                            <h5 style="margin-top:0;">إدارة التراخيص والتحقق المهني</h5>
+                                            <h5 style="margin-top:0;">التحقق المهني والاختبارات</h5>
                                             <ul style="font-size:12px; line-height:1.8; color:#4a5568;">
-                                                <li>إصدار تصاريح مزاولة المهنة للأفراد والأكاديميات.</li>
-                                                <li>نظام اختبارات مهنية إلكترونية مع تصحيح فوري ودرجات نجاح.</li>
-                                                <li>ربط حالة الترخيص بالاستحقاقات المالية لضمان التحصيل.</li>
-                                                <li>أرشفة تاريخية لكافة التصاريح الصادرة والملغاة.</li>
+                                                <li>بوابة تحقق رقمية للجهات الخارجية والمؤسسات.</li>
+                                                <li>نظام اختبارات مهنية إلكترونية مع تصحيح فوري ونتائج معتمدة.</li>
+                                                <li>مركز الأبحاث والدراسات العلمية المتخصصة.</li>
+                                                <li>أرشفة تاريخية لكافة النشاطات المهنية للأعضاء.</li>
                                             </ul>
                                         </div>
                                     </div>
@@ -1428,26 +1289,12 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
 
                                     <div style="background: #f8fafc; border-radius: 12px; padding: 25px; margin-bottom: 30px; border: 1px solid #edf2f7;">
                                         <h5 style="margin: 0 0 20px 0; color: var(--sm-primary-color); font-weight: 800;">خيارات العرض والخصوصية</h5>
-                                        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:20px;">
+                                        <div style="display:grid; grid-template-columns: 1fr; gap:20px;">
                                             <div class="sm-form-group">
                                                 <label class="sm-label">بيانات العضوية:</label>
                                                 <select name="sm_verify_show_membership" class="sm-select">
                                                     <option value="1" <?php selected(get_option('sm_verify_show_membership', 1), 1); ?>>إظهار</option>
                                                     <option value="0" <?php selected(get_option('sm_verify_show_membership', 1), 0); ?>>إخفاء</option>
-                                                </select>
-                                            </div>
-                                            <div class="sm-form-group">
-                                                <label class="sm-label">تصريح المزاولة:</label>
-                                                <select name="sm_verify_show_practice" class="sm-select">
-                                                    <option value="1" <?php selected(get_option('sm_verify_show_practice', 1), 1); ?>>إظهار</option>
-                                                    <option value="0" <?php selected(get_option('sm_verify_show_practice', 1), 0); ?>>إخفاء</option>
-                                                </select>
-                                            </div>
-                                            <div class="sm-form-group">
-                                                <label class="sm-label">بيانات المنشآت:</label>
-                                                <select name="sm_verify_show_facility" class="sm-select">
-                                                    <option value="1" <?php selected(get_option('sm_verify_show_facility', 1), 1); ?>>إظهار</option>
-                                                    <option value="0" <?php selected(get_option('sm_verify_show_facility', 1), 0); ?>>إخفاء</option>
                                                 </select>
                                             </div>
                                         </div>
@@ -1484,7 +1331,6 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                                 </div>
 
                                 <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-bottom: 20px;">
-                                    <button onclick="smApplyAlertTemplate('payment')" class="sm-btn sm-btn-outline" style="font-size:12px;">قالب: تذكير بالسداد</button>
                                     <button onclick="smApplyAlertTemplate('expiry')" class="sm-btn sm-btn-outline" style="font-size:12px;">قالب: تنبيه انتهاء العضوية</button>
                                     <button onclick="smApplyAlertTemplate('maintenance')" class="sm-btn sm-btn-outline" style="font-size:12px;">قالب: صيانة النظام</button>
                                     <button onclick="smApplyAlertTemplate('docs')" class="sm-btn sm-btn-outline" style="font-size:12px;">قالب: تذكير الوثائق</button>
@@ -1594,7 +1440,6 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                                                     <select name="selective_tables" class="sm-select" style="font-size:11px; height:35px;">
                                                         <option value="all">استعادة شاملة (إعدادات + بيانات)</option>
                                                         <option value="members">الأعضاء فقط</option>
-                                                        <option value="payments">العمليات المالية فقط</option>
                                                         <option value="branches">الفروع واللجان فقط</option>
                                                         <option value="tickets">المراسلات والشكاوى</option>
                                                         <option value="media">الوسائط والمرفقات فقط</option>
@@ -1606,7 +1451,7 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
 
                                         <div style="background:#fff5f5; border:1px solid #feb2b2; border-radius:12px; padding:20px;">
                                             <h5 style="margin:0 0 10px 0; color:#c53030; font-weight:800;">خيار الحذف النهائي (Hard Reset)</h5>
-                                            <p style="font-size:11px; color:#9b2c2c; margin-bottom:15px;">سيؤدي هذا الخيار إلى تصفير كافة الجداول ومسح الأعضاء والحسابات والعمليات المالية بشكل نهائي.</p>
+                                            <p style="font-size:11px; color:#9b2c2c; margin-bottom:15px;">سيؤدي هذا الخيار إلى تصفير كافة الجداول ومسح الأعضاء والحسابات بشكل نهائي.</p>
                                             <button onclick="smResetSystem()" class="sm-btn" style="background:#e53e3e;">إعادة ضبط المصنع بالكامل</button>
                                         </div>
                                     </div>
@@ -1734,7 +1579,6 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                         <div class="sm-tabs-wrapper" style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #eee; overflow-x: auto; white-space: nowrap; padding-bottom: 10px;">
                             <button class="sm-tab-btn <?php echo $sub == 'init' ? 'sm-active' : ''; ?>" onclick="smOpenInternalTab('syndicate-settings', this)">تهيئة النظام</button>
                             <button class="sm-tab-btn <?php echo $sub == 'academic' ? 'sm-active' : ''; ?>" onclick="smOpenInternalTab('academic-settings', this)">مسميات الحقول</button>
-                            <button class="sm-tab-btn <?php echo $sub == 'finance' ? 'sm-active' : ''; ?>" onclick="smOpenInternalTab('finance-settings', this)">الرسوم والغرامات</button>
                             <button class="sm-tab-btn <?php echo $sub == 'notifications' ? 'sm-active' : ''; ?>" onclick="smOpenInternalTab('notification-settings', this)">التنبيهات والبريد</button>
                             <button class="sm-tab-btn <?php echo $sub == 'cover' ? 'sm-active' : ''; ?>" onclick="smOpenInternalTab('cover-box-settings', this)">صندوق الغلاف (Cover Box)</button>
                             <button class="sm-tab-btn <?php echo $sub == 'policies' ? 'sm-active' : ''; ?>" onclick="smOpenInternalTab('policies-management-tab', this)">سياسات المنصة</button>
@@ -1806,10 +1650,6 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                                     $label_map = [
                                         'tab_summary' => 'لوحة المعلومات الرئيسية',
                                         'tab_members' => 'إدارة شؤون الأعضاء',
-                                        'tab_finance' => 'نظام الاستحقاقات المالية',
-                                        'tab_financial_logs' => 'سجل العمليات المالية',
-                                        'tab_practice_licenses' => 'قسم تصاريح مزاولة المهنة',
-                                        'tab_facility_licenses' => 'تسجيل وتراخيص المنشآت',
                                         'tab_staffs' => 'إدارة مستخدمي النظام',
                                         'tab_surveys' => 'إدارة الاختبارات',
                                         'tab_global_settings' => 'إعدادات النظام العامة',
@@ -1825,7 +1665,7 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                                     ];
 
                                     $groups = [
-                                        'القوائم والتبويبات الرئيسية' => ['tab_summary', 'tab_members', 'tab_finance', 'tab_financial_logs', 'tab_practice_licenses', 'tab_facility_licenses', 'tab_branches', 'tab_digital_services', 'tab_global_archive'],
+                                        'القوائم والتبويبات الرئيسية' => ['tab_summary', 'tab_members', 'tab_branches', 'tab_digital_services', 'tab_global_archive'],
                                         'إدارة الحسابات والطلبات' => ['tab_staffs', 'tab_surveys', 'tab_update_requests', 'tab_my_profile', 'tab_global_settings', 'tab_issue_document'],
                                         'مسميات الحقول في النماذج' => ['field_specialty', 'field_grade', 'field_rank']
                                     ];
@@ -1886,51 +1726,6 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
                             </form>
                         </div>
 
-                        <div id="finance-settings" class="sm-internal-tab" style="display: <?php echo $sub == 'finance' ? 'block' : 'none'; ?>;">
-                            <?php $fin = SM_Settings::get_finance_settings(); ?>
-                            <form method="post">
-                                <?php wp_nonce_field('sm_admin_action', 'sm_admin_nonce'); ?>
-
-                                <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; box-shadow: var(--sm-shadow);">
-                                    <h4 style="margin: 0 0 25px 0; border-bottom: 2px solid #f1f5f9; padding-bottom: 15px; font-weight: 800; color: var(--sm-dark-color);">هيكلة الرسوم والغرامات المالية</h4>
-
-                                    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 25px;">
-                                        <!-- Column 1: Membership -->
-                                        <div style="background: #f8fafc; padding: 15px; border-radius: 12px; border: 1px solid #edf2f7;">
-                                            <h5 style="margin:0 0 15px 0; color: var(--sm-primary-color); display: flex; align-items: center; gap: 10px; font-weight: 800;"><span class="dashicons dashicons-id-alt"></span> العضوية والاشتراكات</h5>
-                                            <div class="sm-form-group"><label class="sm-label">رسم القيد الجديد:</label><input type="number" name="membership_new" value="<?php echo $fin['membership_new']; ?>" class="sm-input"></div>
-                                            <div class="sm-form-group"><label class="sm-label">التجديد السنوي:</label><input type="number" name="membership_renewal" value="<?php echo $fin['membership_renewal']; ?>" class="sm-input"></div>
-                                            <div class="sm-form-group"><label class="sm-label">غرامة التأخير السنوية:</label><input type="number" name="membership_penalty" value="<?php echo $fin['membership_penalty']; ?>" class="sm-input"></div>
-                                            <div class="sm-form-group"><label class="sm-label">طباعة بطاقة العضوية:</label><input type="number" name="card_print_fee" value="<?php echo $fin['card_print_fee'] ?? 150; ?>" class="sm-input"></div>
-                                        </div>
-
-                                        <!-- Column 2: Professional Licenses -->
-                                        <div style="background: #f8fafc; padding: 15px; border-radius: 12px; border: 1px solid #edf2f7;">
-                                            <h5 style="margin:0 0 15px 0; color: var(--sm-primary-color); display: flex; align-items: center; gap: 10px; font-weight: 800;"><span class="dashicons dashicons-awards"></span> تراخيص المزاولة</h5>
-                                            <div class="sm-form-group"><label class="sm-label">رسم الترخيص الجديد:</label><input type="number" name="license_new" value="<?php echo $fin['license_new']; ?>" class="sm-input"></div>
-                                            <div class="sm-form-group"><label class="sm-label">تجديد الترخيص:</label><input type="number" name="license_renewal" value="<?php echo $fin['license_renewal']; ?>" class="sm-input"></div>
-                                            <div class="sm-form-group"><label class="sm-label">غرامة تأخير التجديد:</label><input type="number" name="license_penalty" value="<?php echo $fin['license_penalty']; ?>" class="sm-input"></div>
-                                            <div class="sm-form-group"><label class="sm-label">دخول الاختبار المهني:</label><input type="number" name="test_entry_fee" value="<?php echo $fin['test_entry_fee'] ?? 200; ?>" class="sm-input"></div>
-                                        </div>
-
-                                        <!-- Column 3: Facility & Services -->
-                                        <div style="background: #f8fafc; padding: 15px; border-radius: 12px; border: 1px solid #edf2f7;">
-                                            <h5 style="margin:0 0 15px 0; color: var(--sm-primary-color); display: flex; align-items: center; gap: 10px; font-weight: 800;"><span class="dashicons dashicons-building"></span> المنشآت والخدمات</h5>
-                                            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-                                                <div class="sm-form-group"><label class="sm-label">فئة (A):</label><input type="number" name="facility_a" value="<?php echo $fin['facility_a']; ?>" class="sm-input"></div>
-                                                <div class="sm-form-group"><label class="sm-label">فئة (B):</label><input type="number" name="facility_b" value="<?php echo $fin['facility_b']; ?>" class="sm-input"></div>
-                                            </div>
-                                            <div class="sm-form-group"><label class="sm-label">فئة (C):</label><input type="number" name="facility_c" value="<?php echo $fin['facility_c']; ?>" class="sm-input"></div>
-                                            <div class="sm-form-group"><label class="sm-label">رسوم إدارية عامة:</label><input type="number" name="admin_service_fee" value="<?php echo $fin['admin_service_fee'] ?? 50; ?>" class="sm-input"></div>
-                                        </div>
-                                    </div>
-
-                                    <div style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 20px; text-align: center;">
-                                        <button type="submit" name="sm_save_finance_settings" class="sm-btn" style="width:auto; padding: 0 60px; height: 50px; font-weight: 800;">تحديث قائمة الأسعار</button>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
 
                         <div id="notification-settings" class="sm-internal-tab" style="display: <?php echo ($sub == 'notifications') ? 'block' : 'none'; ?>;">
                             <?php include SM_PLUGIN_DIR . 'templates/admin-notifications.php'; ?>
@@ -2259,7 +2054,7 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
     </div>
 </div>
 
-<!-- Global Detailed Finance Modal -->
+<!-- Global Detailed Activity Modal -->
 <div id="log-details-modal" class="sm-modal-overlay">
     <div class="sm-modal-content" style="max-width: 700px;">
         <div class="sm-modal-header">
@@ -2267,18 +2062,6 @@ $greeting = ($hour >= 5 && $hour < 12) ? 'صباح الخير' : 'مساء ال�
             <button class="sm-modal-close" onclick="document.getElementById('log-details-modal').style.display='none'">&times;</button>
         </div>
         <div id="log-details-body" style="padding: 15px;"></div>
-    </div>
-</div>
-
-<div id="sm-finance-member-modal" class="sm-modal-overlay">
-    <div class="sm-modal-content" style="max-width: 900px;">
-        <div class="sm-modal-header">
-            <h3>التفاصيل المالية للعضو</h3>
-            <button class="sm-modal-close" onclick="document.getElementById('sm-finance-member-modal').style.display='none'">&times;</button>
-        </div>
-        <div id="sm-finance-modal-body" style="padding: 15px;">
-            <div style="text-align:center; padding: 15px;">جاري تحميل البيانات...</div>
-        </div>
     </div>
 </div>
 

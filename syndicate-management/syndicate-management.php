@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Syndicate Management (إدارة النقابة)
- * Description: نظام شامل لإدارة الأعضاء، التراخيص، والتقارير النقابية والمالية.
+ * Description: نظام شامل لإدارة الأعضاء والتقارير النقابية والخدمات الرقمية.
  * Version: 98.3.1
  * Author: Dr. Ahmed Mabrouk
  * Author URI: https://irseg.org

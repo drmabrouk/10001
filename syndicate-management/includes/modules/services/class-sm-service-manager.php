@@ -69,7 +69,6 @@ class SM_Service_Manager {
             'icon' => sanitize_text_field($_POST['icon'] ?? 'dashicons-cloud'),
             'requires_login' => isset($_POST['requires_login']) ? (int)$_POST['requires_login'] : 1,
             'description' => sanitize_textarea_field($_POST['description']),
-            'fees' => floatval($_POST['fees'] ?? 0),
             'status' => in_array($_POST['status'], ['active', 'suspended']) ? $_POST['status'] : 'active',
             'required_fields' => stripslashes($_POST['required_fields'] ?? '[]'),
             'selected_profile_fields' => stripslashes($_POST['selected_profile_fields'] ?? '[]')
@@ -163,15 +162,6 @@ class SM_Service_Manager {
         }
 
         $data = $_POST;
-        if (!empty($_FILES['payment_receipt'])) {
-            if (!function_exists('wp_handle_upload')) {
-                require_once(ABSPATH . 'wp-admin/includes/file.php');
-            }
-            $upload = wp_handle_upload($_FILES['payment_receipt'], ['test_form' => false]);
-            if (isset($upload['url'])) {
-                $data['payment_receipt_url'] = $upload['url'];
-            }
-        }
 
             $res = SM_DB::submit_service_request($data);
             if ($res) {
@@ -207,18 +197,8 @@ class SM_Service_Manager {
 
         $service = SM_DB_Services::get_service_by_id($req->service_id);
 
-            if (SM_DB::update_service_request_status($id, $status, ($status === 'approved' && $service) ? $service->fees : null, $notes)) {
+            if (SM_DB::update_service_request_status($id, $status, $notes)) {
                 if ($status === 'approved') {
-                    if ($service && $service->fees > 0) {
-                        SM_Finance::record_payment([
-                            'member_id' => $req->member_id,
-                            'amount' => $service->fees,
-                            'payment_type' => 'other',
-                            'payment_date' => current_time('Y-m-d'),
-                            'details_ar' => 'رسوم خدمة: ' . $service->name,
-                            'notes' => 'طلب رقم #' . $id
-                        ]);
-                    }
                     SM_DB::add_document([
                         'member_id' => $req->member_id,
                         'category' => 'certificates',
@@ -317,8 +297,6 @@ class SM_Service_Manager {
             'pending' => 'قيد الانتظار',
             'under_review' => 'قيد المراجعة الفنية',
             'processing' => 'جاري التنفيذ',
-            'awaiting_payment' => 'بانتظار السداد',
-            'payment_verified' => 'تم تأكيد الدفع',
             'approved' => 'مكتمل / معتمد',
             'issued' => 'تم إصدار المستند',
             'delivered' => 'تم التسليم للعضو',

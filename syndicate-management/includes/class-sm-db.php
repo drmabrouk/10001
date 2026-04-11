@@ -32,14 +32,6 @@ class SM_DB {
         return SM_DB_Members::get_member_by_membership_number($num);
     }
 
-    public static function get_member_by_license_number($num) {
-        return SM_DB_Members::get_member_by_license_number($num);
-    }
-
-    public static function get_member_by_facility_number($num) {
-        return SM_DB_Members::get_member_by_facility_number($num);
-    }
-
     public static function get_member_by_username($user) {
         return SM_DB_Members::get_member_by_username($user);
     }
@@ -124,34 +116,6 @@ class SM_DB {
         return SM_DB_Members::process_update_request($id, $status);
     }
 
-    public static function soft_delete_facility($id) {
-        return SM_DB_Members::soft_delete_facility($id);
-    }
-
-    public static function restore_facility($id) {
-        return SM_DB_Members::restore_facility($id);
-    }
-
-    public static function permanent_delete_facility($id) {
-        return SM_DB_Members::permanent_delete_facility($id);
-    }
-
-    public static function soft_delete_license($id) {
-        return SM_DB_Members::soft_delete_license($id);
-    }
-
-    public static function restore_license($id) {
-        return SM_DB_Members::restore_license($id);
-    }
-
-    public static function permanent_delete_license($id) {
-        return SM_DB_Members::permanent_delete_license($id);
-    }
-
-    public static function cleanup_deleted_licenses_and_facilities() {
-        return SM_DB_Members::cleanup_deleted_licenses_and_facilities();
-    }
-
     public static function count_pending_update_requests() {
         return SM_DB_Members::count_pending_update_requests();
     }
@@ -193,41 +157,8 @@ class SM_DB {
         return SM_DB_Services::get_service_requests($args);
     }
 
-    public static function update_service_request_status($id, $status, $fees = null, $notes = '') {
-        return SM_DB_Services::update_service_request_status($id, $status, $fees, $notes);
-    }
-
-    public static function add_professional_request($mid, $type) {
-        return SM_DB_Services::add_professional_request($mid, $type);
-    }
-
-    public static function get_professional_requests($args = []) {
-        return SM_DB_Services::get_professional_requests($args);
-    }
-
-    public static function process_professional_request($id, $status, $notes = '') {
-        return SM_DB_Services::process_professional_request($id, $status, $notes);
-    }
-
-    // Finance Delegation
-    public static function get_statistics($filters = []) {
-        return SM_DB_Finance::get_statistics($filters);
-    }
-
-    public static function delete_payments_by_member_ids($ids) {
-        return SM_DB_Finance::delete_payments_by_member_ids($ids);
-    }
-
-    public static function get_payments($args = []) {
-        return SM_DB_Finance::get_payments($args);
-    }
-
-    public static function get_payment_by_id($id) {
-        return SM_DB_Finance::get_payment_by_id($id);
-    }
-
-    public static function delete_payment($id) {
-        return SM_DB_Finance::delete_payment($id);
+    public static function update_service_request_status($id, $status, $notes = '') {
+        return SM_DB_Services::update_service_request_status($id, $status, $notes);
     }
 
     // Communications Delegation

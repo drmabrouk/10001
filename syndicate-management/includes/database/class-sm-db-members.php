@@ -112,43 +112,16 @@ class SM_DB_Members {
             }
         }
 
-        if (!empty($args['only_with_license'])) {
-            $where .= " AND license_number IS NOT NULL AND license_number != ''";
-        }
-
-        if (!empty($args['only_with_facility'])) {
-            $where .= " AND facility_number IS NOT NULL AND facility_number != ''";
-        }
-
-        if (isset($args['facility_is_deleted'])) {
-            $where .= $wpdb->prepare(" AND facility_is_deleted = %d", intval($args['facility_is_deleted']));
-        }
-
-        if (isset($args['license_is_deleted'])) {
-            $where .= $wpdb->prepare(" AND license_is_deleted = %d", intval($args['license_is_deleted']));
-        }
-
         if (!empty($args['search'])) {
             $s = '%' . $wpdb->esc_like($args['search']) . '%';
             $search_conds = ["name LIKE %s", "national_id LIKE %s", "membership_number LIKE %s"];
             $search_params = [$s, $s, $s];
 
-            if (!empty($args['search_licenses'])) {
-                $search_conds[] = "license_number LIKE %s";
-                $search_params[] = $s;
-            }
-            if (!empty($args['search_facilities'])) {
-                $search_conds[] = "facility_name LIKE %s";
-                $search_conds[] = "facility_number LIKE %s";
-                $search_params[] = $s;
-                $search_params[] = $s;
-            }
-
             $where .= " AND (" . implode(" OR ", $search_conds) . ")";
             $params = array_merge($params, $search_params);
         }
 
-        $allowed_orderby = ['id', 'name', 'national_id', 'membership_number', 'sort_order', 'registration_date', 'membership_expiration_date', 'license_expiration_date'];
+        $allowed_orderby = ['id', 'name', 'national_id', 'membership_number', 'sort_order', 'registration_date', 'membership_expiration_date'];
         $orderby = 'sort_order ASC, name ASC';
         if (!empty($args['orderby']) && in_array($args['orderby'], $allowed_orderby)) {
             $order = (!empty($args['order']) && strtoupper($args['order']) === 'DESC') ? 'DESC' : 'ASC';
@@ -182,16 +155,6 @@ class SM_DB_Members {
     public static function get_member_by_membership_number($membership_number) {
         global $wpdb;
         return $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}sm_members WHERE membership_number = %s", $membership_number));
-    }
-
-    public static function get_member_by_license_number($license_number) {
-        global $wpdb;
-        return $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}sm_members WHERE license_number = %s", $license_number));
-    }
-
-    public static function get_member_by_facility_number($facility_number) {
-        global $wpdb;
-        return $wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->prefix}sm_members WHERE facility_number = %s", $facility_number));
     }
 
     public static function get_member_by_email($email) {
@@ -257,14 +220,6 @@ class SM_DB_Members {
         if (!empty($args['governorate'])) {
             $where .= " AND governorate = %s";
             $params[] = $args['governorate'];
-        }
-
-        if (isset($args['facility_is_deleted'])) {
-            $where .= $wpdb->prepare(" AND facility_is_deleted = %d", intval($args['facility_is_deleted']));
-        }
-
-        if (isset($args['license_is_deleted'])) {
-            $where .= $wpdb->prepare(" AND license_is_deleted = %d", intval($args['license_is_deleted']));
         }
 
         $query = "SELECT COUNT(*) FROM {$wpdb->prefix}sm_members WHERE $where";
@@ -363,18 +318,7 @@ class SM_DB_Members {
             'membership_start_date' => (!empty($data['membership_start_date']) && $data['membership_start_date'] !== '0000-00-00') ? sanitize_text_field($data['membership_start_date']) : null,
             'membership_expiration_date' => (!empty($data['membership_expiration_date']) && $data['membership_expiration_date'] !== '0000-00-00') ? sanitize_text_field($data['membership_expiration_date']) : null,
             'membership_status' => sanitize_text_field($data['membership_status'] ?? ''),
-            'license_number' => sanitize_text_field($data['license_number'] ?? ''),
-            'license_issue_date' => (!empty($data['license_issue_date']) && $data['license_issue_date'] !== '0000-00-00') ? sanitize_text_field($data['license_issue_date']) : null,
-            'license_expiration_date' => (!empty($data['license_expiration_date']) && $data['license_expiration_date'] !== '0000-00-00') ? sanitize_text_field($data['license_expiration_date']) : null,
-            'facility_number' => sanitize_text_field($data['facility_number'] ?? ''),
-            'facility_name' => sanitize_text_field($data['facility_name'] ?? ''),
-            'facility_license_issue_date' => (!empty($data['facility_license_issue_date']) && $data['facility_license_issue_date'] !== '0000-00-00') ? sanitize_text_field($data['facility_license_issue_date']) : null,
-            'facility_license_expiration_date' => (!empty($data['facility_license_expiration_date']) && $data['facility_license_expiration_date'] !== '0000-00-00') ? sanitize_text_field($data['facility_license_expiration_date']) : null,
-            'facility_address' => sanitize_textarea_field($data['facility_address'] ?? ''),
             'sub_syndicate' => sanitize_text_field($data['sub_syndicate'] ?? ''),
-            'facility_category' => sanitize_text_field($data['facility_category'] ?? 'C'),
-            'last_paid_membership_year' => intval($data['last_paid_membership_year'] ?? 0),
-            'last_paid_license_year' => intval($data['last_paid_license_year'] ?? 0),
             'email' => $email ?: $national_id . '@irseg.org',
             'phone' => sanitize_text_field($data['phone'] ?? ''),
             'alt_phone' => sanitize_text_field($data['alt_phone'] ?? ''),
@@ -390,7 +334,6 @@ class SM_DB_Members {
 
         if ($id) {
             SM_Logger::log('إضافة عضو جديد', "تمت إضافة العضو: $name بنجاح (الرقم القومي: $national_id)");
-            SM_Finance::invalidate_financial_caches($insert_data['governorate'] ?? null);
 
             SM_DB_System::save_alert([
                 'title' => 'تسجيل عضو جديد',
@@ -419,24 +362,20 @@ class SM_DB_Members {
             'academic_degree', 'university', 'faculty', 'department', 'graduation_date',
             'residence_street', 'residence_city', 'residence_governorate',
             'governorate', 'membership_number', 'membership_start_date',
-            'membership_expiration_date', 'membership_status', 'license_number',
-            'license_issue_date', 'license_expiration_date', 'facility_number',
-            'facility_name', 'facility_license_issue_date', 'facility_license_expiration_date',
-            'facility_address', 'sub_syndicate', 'facility_category', 'last_paid_membership_year',
-            'last_paid_license_year', 'email', 'phone', 'alt_phone', 'notes', 'province_of_birth'
+            'membership_expiration_date', 'membership_status',
+            'sub_syndicate',
+            'email', 'phone', 'alt_phone', 'notes', 'province_of_birth'
         ];
 
         $date_fields = [
-            'graduation_date', 'membership_start_date', 'membership_expiration_date',
-            'license_issue_date', 'license_expiration_date',
-            'facility_license_issue_date', 'facility_license_expiration_date'
+            'graduation_date', 'membership_start_date', 'membership_expiration_date'
         ];
 
         foreach ($fields as $f) {
             if (isset($data[$f])) {
                 if (in_array($f, $date_fields)) {
                     $update_data[$f] = (!empty($data[$f]) && $data[$f] !== '0000-00-00') ? sanitize_text_field($data[$f]) : null;
-                } elseif (in_array($f, ['facility_address', 'notes', 'residence_street'])) {
+                } elseif (in_array($f, ['notes', 'residence_street'])) {
                     $update_data[$f] = sanitize_textarea_field($data[$f]);
                 } elseif ($f === 'email') {
                     $update_data[$f] = sanitize_email($data[$f]);
@@ -470,9 +409,6 @@ class SM_DB_Members {
         // Sync to WP User
         $member = self::get_member_by_id($id);
 
-        if ($res !== false) {
-            SM_Finance::invalidate_financial_caches($member->governorate ?? null);
-        }
         if ($member && $member->wp_user_id) {
             $user_data = ['ID' => $member->wp_user_id];
             if (isset($data['name'])) $user_data['display_name'] = $data['name'];
@@ -527,7 +463,6 @@ class SM_DB_Members {
 
             // Soft delete
             $res = $wpdb->update($table_name, ['is_deleted' => 1], ['id' => $id]);
-            SM_Finance::invalidate_financial_caches($member->governorate);
             return $res;
         }
 
@@ -550,7 +485,6 @@ class SM_DB_Members {
                 wp_delete_user($member->wp_user_id);
             }
             $res = $wpdb->delete($table_name, array('id' => $id));
-            SM_Finance::invalidate_financial_caches($member->governorate ?? null);
             return $res;
         }
 
@@ -566,7 +500,6 @@ class SM_DB_Members {
             $user = wp_get_current_user();
             SM_Logger::log('استعادة عضو', "تمت استعادة العضو {$member->name} من سلة المحذوفات بواسطة {$user->display_name}.");
             $res = $wpdb->update($table_name, ['is_deleted' => 0], ['id' => $id]);
-            SM_Finance::invalidate_financial_caches($member->governorate);
             return $res;
         }
 
@@ -642,7 +575,7 @@ class SM_DB_Members {
             'email' => sanitize_email($data['email'] ?? ''),
             'notes' => sanitize_textarea_field($data['notes'] ?? ''),
             'current_stage' => 1,
-            'status' => 'Pending Payment',
+            'status' => 'Pending Review',
             'created_at' => current_time('mysql')
         ));
 
@@ -666,7 +599,7 @@ class SM_DB_Members {
             'name', 'gender', 'professional_grade', 'specialization', 'academic_degree',
             'university', 'faculty', 'department', 'graduation_date',
             'residence_street', 'residence_city', 'residence_governorate', 'governorate',
-            'phone', 'email', 'notes', 'payment_method', 'payment_reference', 'payment_screenshot_url',
+            'phone', 'email', 'notes',
             'doc_qualification_url', 'doc_id_url', 'doc_military_url', 'doc_criminal_url', 'doc_photo_url',
             'current_stage', 'status', 'rejection_reason', 'processed_by'
         ];
@@ -843,123 +776,4 @@ class SM_DB_Members {
         return $res;
     }
 
-    public static function soft_delete_facility($id) {
-        global $wpdb;
-        $res = $wpdb->update(
-            $wpdb->prefix . 'sm_members',
-            ['facility_is_deleted' => 1, 'facility_deleted_at' => current_time('mysql')],
-            ['id' => $id]
-        );
-        $m = self::get_member_by_id($id);
-        SM_Finance::invalidate_financial_caches($m ? $m->governorate : null);
-        return $res;
-    }
-
-    public static function restore_facility($id) {
-        global $wpdb;
-        $res = $wpdb->update(
-            $wpdb->prefix . 'sm_members',
-            ['facility_is_deleted' => 0, 'facility_deleted_at' => null],
-            ['id' => $id]
-        );
-        $m = self::get_member_by_id($id);
-        SM_Finance::invalidate_financial_caches($m ? $m->governorate : null);
-        return $res;
-    }
-
-    public static function permanent_delete_facility($id) {
-        global $wpdb;
-        $res = $wpdb->update(
-            $wpdb->prefix . 'sm_members',
-            [
-                'facility_number' => null,
-                'facility_name' => null,
-                'facility_license_issue_date' => null,
-                'facility_license_expiration_date' => null,
-                'facility_address' => null,
-                'facility_category' => 'C',
-                'facility_is_deleted' => 0,
-                'facility_deleted_at' => null
-            ],
-            ['id' => $id]
-        );
-        $m = self::get_member_by_id($id);
-        SM_Finance::invalidate_financial_caches($m ? $m->governorate : null);
-        return $res;
-    }
-
-    public static function soft_delete_license($id) {
-        global $wpdb;
-        $res = $wpdb->update(
-            $wpdb->prefix . 'sm_members',
-            ['license_is_deleted' => 1, 'license_deleted_at' => current_time('mysql')],
-            ['id' => $id]
-        );
-        $m = self::get_member_by_id($id);
-        SM_Finance::invalidate_financial_caches($m ? $m->governorate : null);
-        return $res;
-    }
-
-    public static function restore_license($id) {
-        global $wpdb;
-        $res = $wpdb->update(
-            $wpdb->prefix . 'sm_members',
-            ['license_is_deleted' => 0, 'license_deleted_at' => null],
-            ['id' => $id]
-        );
-        $m = self::get_member_by_id($id);
-        SM_Finance::invalidate_financial_caches($m ? $m->governorate : null);
-        return $res;
-    }
-
-    public static function permanent_delete_license($id) {
-        global $wpdb;
-        $res = $wpdb->update(
-            $wpdb->prefix . 'sm_members',
-            [
-                'license_number' => null,
-                'license_issue_date' => null,
-                'license_expiration_date' => null,
-                'license_is_deleted' => 0,
-                'license_deleted_at' => null
-            ],
-            ['id' => $id]
-        );
-        $m = self::get_member_by_id($id);
-        SM_Finance::invalidate_financial_caches($m ? $m->governorate : null);
-        return $res;
-    }
-
-    public static function cleanup_deleted_licenses_and_facilities() {
-        global $wpdb;
-        $table = $wpdb->prefix . 'sm_members';
-        $three_months_ago = date('Y-m-d H:i:s', strtotime('-3 months'));
-
-        // Permanent delete facilities
-        $wpdb->query($wpdb->prepare(
-            "UPDATE $table SET
-                facility_number = NULL,
-                facility_name = NULL,
-                facility_license_issue_date = NULL,
-                facility_license_expiration_date = NULL,
-                facility_address = NULL,
-                facility_category = 'C',
-                facility_is_deleted = 0,
-                facility_deleted_at = NULL
-            WHERE facility_is_deleted = 1 AND facility_deleted_at <= %s",
-            $three_months_ago
-        ));
-
-        // Permanent delete licenses
-        $wpdb->query($wpdb->prepare(
-            "UPDATE $table SET
-                license_number = NULL,
-                license_issue_date = NULL,
-                license_expiration_date = NULL,
-                license_is_deleted = 0,
-                license_deleted_at = NULL
-            WHERE license_is_deleted = 1 AND license_deleted_at <= %s",
-            $three_months_ago
-        ));
-    }
 }

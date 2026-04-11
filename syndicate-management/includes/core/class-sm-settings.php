@@ -27,10 +27,6 @@ class SM_Settings {
         $default = array(
             'tab_summary' => 'لوحة المعلومات',
             'tab_members' => 'إدارة الأعضاء',
-            'tab_finance' => 'الاستحقاقات المالية',
-            'tab_financial_logs' => 'سجل العمليات المالية',
-            'tab_practice_licenses' => 'قسم تصاريح مزاولة المهنة',
-            'tab_facility_licenses' => 'تسجيل المنشآت',
             'tab_staffs' => 'إدارة مستخدمي النظام',
             'tab_surveys' => 'إدارة الاختبارات',
             'tab_global_settings' => 'إعدادات النظام',
@@ -45,24 +41,6 @@ class SM_Settings {
             'field_rank' => 'الرتبة النقابية'
         );
         return wp_parse_args(get_option('sm_labels', array()), $default);
-    }
-
-    public static function get_branch_fees($branch_slug) {
-        $global = self::get_finance_settings();
-        if (empty($branch_slug)) return $global;
-
-        $branch = SM_DB::get_branch_by_slug($branch_slug);
-        if (!$branch || empty($branch->fees)) return $global;
-
-        $branch_fees = json_decode($branch->fees, true);
-        if (empty($branch_fees)) return $global;
-
-        foreach ($global as $key => $val) {
-            if (isset($branch_fees[$key]) && $branch_fees[$key] !== '') {
-                $global[$key] = floatval($branch_fees[$key]);
-            }
-        }
-        return $global;
     }
 
     public static function save_labels($labels) {
@@ -389,37 +367,15 @@ class SM_Settings {
         return $prefixes[$gov_key] ?? 'GEN';
     }
 
-    public static function get_finance_settings() {
-        $default = array(
-            'membership_new' => 480,
-            'membership_renewal' => 280,
-            'membership_penalty' => 50,
-            'license_new' => 2500,
-            'license_renewal' => 1000,
-            'license_penalty' => 500,
-            'facility_a' => 9000,
-            'facility_b' => 6000,
-            'facility_c' => 3000,
-            'card_print_fee' => 150,
-            'admin_service_fee' => 50,
-            'test_entry_fee' => 200
-        );
-        return get_option('sm_finance_settings', $default);
-    }
-
-    public static function save_finance_settings($settings) {
-        update_option('sm_finance_settings', $settings);
-    }
-
     public static function get_role_permissions() {
         $default = array(
             'sm_general_officer' => array(
-                'modules' => array('members', 'finance', 'licenses', 'services', 'education', 'messaging', 'archive', 'system'),
-                'actions' => array('add_member', 'edit_member', 'delete_member', 'record_payment', 'issue_license', 'print_reports')
+                'modules' => array('members', 'services', 'education', 'messaging', 'archive', 'system'),
+                'actions' => array('add_member', 'edit_member', 'delete_member', 'print_reports')
             ),
             'sm_branch_officer' => array(
-                'modules' => array('members', 'finance', 'licenses', 'services', 'education', 'messaging', 'archive'),
-                'actions' => array('add_member', 'edit_member', 'record_payment', 'print_reports')
+                'modules' => array('members', 'services', 'education', 'messaging', 'archive'),
+                'actions' => array('add_member', 'edit_member', 'print_reports')
             ),
             'sm_member' => array(
                 'modules' => array('services', 'education'),
@@ -475,7 +431,7 @@ class SM_Settings {
             'membership' => array(
                 'title' => 'سياسة القيد والعضوية النقابية',
                 'category' => 'membership',
-                'content' => "تنظم هذه السياسة حقوق وواجبات الأعضاء:\n- يتم قبول العضوية بناءً على المؤهلات العلمية المعتمدة من المجلس الأعلى للجامعات.\n- يجب سداد الاشتراكات السنوية في المواعيد المقررة قانوناً لتجنب الغرامات أو تجميد العضوية.\n- يستفيد العضو العامل من كافة المزايا العلاجية، والاجتماعية، والمهنية التي توفرها النقابة.\n- فقدان العضوية يتم وفقاً للحالات المنصوص عليها في قانون إنشاء النقابة."
+                'content' => "تنظم هذه السياسة حقوق وواجبات الأعضاء:\n- يتم قبول العضوية بناءً على المؤهلات العلمية المعتمدة من المجلس الأعلى للجامعات.\n- الالتزام بكافة الضوابط والقوانين المنظمة للعمل النقابي.\n- يستفيد العضو العامل من كافة المزايا العلاجية، والاجتماعية، والمهنية التي توفرها النقابة.\n- فقدان العضوية يتم وفقاً للحالات المنصوص عليها في قانون إنشاء النقابة."
             ),
             'data_usage' => array(
                 'title' => 'سياسة الاستخدام الرقمي والتقني',

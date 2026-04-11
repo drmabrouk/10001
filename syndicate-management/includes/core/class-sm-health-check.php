@@ -6,7 +6,6 @@ class SM_Health_Check {
         return [
             'schema_integrity' => self::check_schema_integrity(),
             'members_vs_users' => self::check_members_vs_users(),
-            'orphaned_payments' => self::check_orphaned_payments(),
             'governorate_consistency' => self::check_governorate_consistency(),
             'broken_documents' => self::check_broken_documents(),
             'performance_metrics' => self::get_performance_metrics()
@@ -16,7 +15,7 @@ class SM_Health_Check {
     private static function check_schema_integrity() {
         global $wpdb;
         $tables = [
-            'sm_members', 'sm_payments', 'sm_logs', 'sm_branches_data',
+            'sm_members', 'sm_logs', 'sm_branches_data',
             'sm_notification_templates', 'sm_notification_logs',
             'sm_service_requests', 'sm_services', 'sm_membership_requests'
         ];
@@ -60,21 +59,6 @@ class SM_Health_Check {
         ];
     }
 
-    private static function check_orphaned_payments() {
-        global $wpdb;
-        $orphaned = $wpdb->get_results("
-            SELECT p.id, p.amount, p.payment_date, p.member_id
-            FROM {$wpdb->prefix}sm_payments p
-            LEFT JOIN {$wpdb->prefix}sm_members m ON p.member_id = m.id
-            WHERE m.id IS NULL
-        ");
-        return [
-            'label' => 'عمليات مالية بدون أعضاء مرتبطة',
-            'count' => count($orphaned),
-            'items' => $orphaned,
-            'status' => count($orphaned) === 0 ? 'success' : 'danger'
-        ];
-    }
 
     private static function check_governorate_consistency() {
         global $wpdb;

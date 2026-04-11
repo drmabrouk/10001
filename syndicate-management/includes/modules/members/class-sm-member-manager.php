@@ -107,7 +107,6 @@ class SM_Member_Manager {
             delete_transient('sm_stats_global');
             if ($old) delete_transient('sm_stats_' . $old->governorate);
             if (!empty($_POST['governorate'])) delete_transient('sm_stats_' . $_POST['governorate']);
-            SM_Finance::invalidate_financial_caches($old ? $old->governorate : null);
 
             wp_send_json_success(['message' => 'Updated']);
         } catch (Throwable $e) {
@@ -205,12 +204,6 @@ class SM_Member_Manager {
             $degrees = array_flip(SM_Settings::get_academic_degrees());
             $specs = array_flip(SM_Settings::get_specializations());
             $depts = array_flip(SM_Settings::get_departments());
-            $categories = [
-                'A' => 'A', 'B' => 'B', 'C' => 'C',
-                'فئة A' => 'A', 'فئة B' => 'B', 'فئة C' => 'C',
-                'فئة A (كبرى)' => 'A', 'فئة B (متوسطة)' => 'B', 'فئة C (صغرى)' => 'C',
-                'كبرى' => 'A', 'متوسطة' => 'B', 'صغرى' => 'C'
-            ];
             $site_domain = parse_url(home_url(), PHP_URL_HOST);
 
             $current_user_id = get_current_user_id();
@@ -241,12 +234,6 @@ class SM_Member_Manager {
                     'professional_grade' => self::map_label_to_key($row['K'] ?? '', $grades),
                     'specialization' => self::map_label_to_key($row['L'] ?? '', $specs),
                     'faculty' => 'sports_science', // Default for all
-                    'license_number' => sanitize_text_field($row['M'] ?? ''),
-                    'license_issue_date' => self::format_excel_date($row['N'] ?? ''),
-                    'facility_name' => sanitize_text_field($row['P'] ?? ''),
-                    'facility_number' => sanitize_text_field($row['Q'] ?? ''),
-                    'facility_category' => self::map_label_to_key($row['R'] ?? 'C', $categories),
-                    'facility_license_issue_date' => self::format_excel_date($row['S'] ?? ''),
                     'email' => !empty($row['U']) ? sanitize_email($row['U']) : "{$nid}@{$site_domain}",
                     'phone' => sanitize_text_field($row['V'] ?? ''),
                     'residence_governorate' => self::map_label_to_key($row['W'] ?? '', $govs),
@@ -255,35 +242,9 @@ class SM_Member_Manager {
                     'notes' => sanitize_textarea_field($row['Z'] ?? '')
                 ];
 
-                // Handle Dues info in notes (Debt tracking)
-                $dues_info = [];
-                if (!empty($row['J'])) {
-                    $val_j = preg_replace('/[^0-9.]/', '', (string)$row['J']);
-                    if (floatval($val_j) > 0) $dues_info[] = "مديونية عضوية: " . floatval($val_j);
-                }
-                if (!empty($row['O'])) {
-                    $val_o = preg_replace('/[^0-9.]/', '', (string)$row['O']);
-                    if (floatval($val_o) > 0) $dues_info[] = "مديونية ترخيص: " . floatval($val_o);
-                }
-                if (!empty($row['T'])) {
-                    $val_t = preg_replace('/[^0-9.]/', '', (string)$row['T']);
-                    if (floatval($val_t) > 0) $dues_info[] = "مديونية منشأة: " . floatval($val_t);
-                }
-
-                if (!empty($dues_info)) {
-                    $debt_note = "\n[بيانات مديونية مستوردة]: " . implode(' | ', $dues_info);
-                    $member_data['notes'] .= $debt_note;
-                }
-
                 // Auto-calculate expiration dates (+1 year)
                 if ($member_data['membership_start_date']) {
                     $member_data['membership_expiration_date'] = date('Y-m-d', strtotime($member_data['membership_start_date'] . ' +1 year'));
-                }
-                if ($member_data['license_issue_date']) {
-                    $member_data['license_expiration_date'] = date('Y-m-d', strtotime($member_data['license_issue_date'] . ' +1 year'));
-                }
-                if ($member_data['facility_license_issue_date']) {
-                    $member_data['facility_license_expiration_date'] = date('Y-m-d', strtotime($member_data['facility_license_issue_date'] . ' +1 year'));
                 }
 
                 // MERGE LOGIC
@@ -356,7 +317,6 @@ class SM_Member_Manager {
             if (SM_DB::delete_member($id)) {
                 delete_transient('sm_stats_global');
                 if ($old) delete_transient('sm_stats_' . $old->governorate);
-                SM_Finance::invalidate_financial_caches($old ? $old->governorate : null);
                 wp_send_json_success(['message' => 'تم نقل العضو إلى المحذوفات بنجاح']);
             } else {
                 wp_send_json_error(['message' => 'فشل في نقل العضو للمحذوفات']);
@@ -381,7 +341,6 @@ class SM_Member_Manager {
             if (SM_DB::permanent_delete_member($id)) {
                 delete_transient('sm_stats_global');
                 if ($old) delete_transient('sm_stats_' . $old->governorate);
-                SM_Finance::invalidate_financial_caches($old ? $old->governorate : null);
                 wp_send_json_success(['message' => 'تم حذف العضو نهائياً من النظام']);
             } else {
                 wp_send_json_error(['message' => 'فشل الحذف النهائي']);
@@ -403,7 +362,6 @@ class SM_Member_Manager {
             if (SM_DB::restore_member($id)) {
                 delete_transient('sm_stats_global');
                 if ($old) delete_transient('sm_stats_' . $old->governorate);
-                SM_Finance::invalidate_financial_caches($old ? $old->governorate : null);
                 wp_send_json_success(['message' => 'تمت استعادة العضو بنجاح']);
             } else {
                 wp_send_json_error(['message' => 'فشل في استعادة العضو']);
@@ -875,7 +833,6 @@ class SM_Member_Manager {
 
             $exclude = [
                 'id', 'status', 'processed_by', 'created_at', 'current_stage',
-                'payment_method', 'payment_reference', 'payment_screenshot_url',
                 'doc_qualification_url', 'doc_id_url', 'doc_military_url',
                 'doc_criminal_url', 'doc_photo_url', 'rejection_reason', 'notes'
             ];
@@ -888,20 +845,6 @@ class SM_Member_Manager {
                 wp_send_json_error(['message' => $mid->get_error_message()]);
             }
 
-            // Record Membership Payment automatically upon approval
-            $fin_settings = SM_Settings::get_finance_settings();
-            $membership_fee = (float)($fin_settings['membership_new'] ?? 480);
-
-            SM_Finance::record_payment([
-                'member_id' => $mid,
-                'amount' => $membership_fee,
-                'payment_type' => 'membership',
-                'payment_date' => current_time('Y-m-d'),
-                'target_year' => (int)date('Y'),
-                'details_ar' => 'رسوم اشتراك عضوية جديدة (تم السداد عند الاعتماد) - طلب رقم ' . $rid,
-                'notes' => 'طريقة الدفع: ' . ($req->payment_method ?: 'manual')
-            ]);
-
             if ($req->doc_photo_url) {
                 SM_DB::update_member_photo($mid, $req->doc_photo_url);
             }
@@ -910,8 +853,7 @@ class SM_Member_Manager {
                 'doc_qualification_url' => 'شهادة المؤهل الدراسي',
                 'doc_id_url' => 'بطاقة الرقم القومي',
                 'doc_military_url' => 'شهادة الخدمة العسكرية',
-                'doc_criminal_url' => 'صحيفة الحالة الجنائية',
-                'payment_screenshot_url' => 'إيصال سداد رسوم العضوية'
+                'doc_criminal_url' => 'صحيفة الحالة الجنائية'
             ];
             foreach ($docs as $f => $t) {
                 if ($req->$f) {
@@ -924,17 +866,6 @@ class SM_Member_Manager {
                     ]);
                 }
             }
-
-            $fin_settings = SM_Settings::get_finance_settings();
-            SM_Finance::record_payment([
-                'member_id' => $mid,
-                'amount' => (float)($fin_settings['membership_new'] ?? 480),
-                'payment_type' => 'membership',
-                'payment_date' => current_time('mysql'),
-                'target_year' => (int)date('Y'),
-                'details_ar' => 'رسوم اشتراك عضوية جديدة - طلب رقم ' . $rid,
-                'notes' => 'طريقة الدفع: ' . ($req->payment_method ?: 'manual')
-            ]);
         }
 
         $upd = [
@@ -1076,39 +1007,6 @@ class SM_Member_Manager {
         exit;
     }
 
-    public static function ajax_submit_professional_request() {
-        try {
-            if (!is_user_logged_in()) {
-                wp_send_json_error(['message' => 'Unauthorized']);
-            }
-            check_ajax_referer('sm_professional_action', 'nonce');
-        $mid = intval($_POST['member_id']);
-        self::validate_member_access($mid);
-            if (SM_DB::add_professional_request($mid, sanitize_text_field($_POST['request_type']))) {
-                wp_send_json_success(['message' => 'Request submitted']);
-            } else {
-                wp_send_json_error(['message' => 'Failed']);
-            }
-        } catch (Throwable $e) {
-            wp_send_json_error(['message' => 'Critical Error: ' . $e->getMessage()]);
-        }
-    }
-
-    public static function ajax_process_professional_request() {
-        try {
-            if (!current_user_can('sm_manage_members') && !current_user_can('manage_options')) {
-                 wp_send_json_error(['message' => 'Unauthorized access.']);
-            }
-            check_ajax_referer('sm_admin_action', 'nonce');
-            if (SM_DB::process_professional_request(intval($_POST['request_id']), sanitize_text_field($_POST['status']), sanitize_textarea_field($_POST['notes'] ?? ''))) {
-                wp_send_json_success(['message' => 'Request processed']);
-            } else {
-                wp_send_json_error(['message' => 'Failed']);
-            }
-        } catch (Throwable $e) {
-            wp_send_json_error(['message' => 'Critical Error: ' . $e->getMessage()]);
-        }
-    }
 
     public static function ajax_track_membership_request() {
         try {
@@ -1123,7 +1021,7 @@ class SM_Member_Manager {
                 wp_send_json_error(['message' => 'لم يتم العثور على الطلب']);
             }
             $map = [
-                'Pending Payment Verification' => 'قيد مراجعة الدفع',
+                'Pending Review' => 'قيد المراجعة',
                 'approved' => 'تم القبول',
                 'rejected' => 'مرفوض',
                 'pending' => 'قيد المراجعة'

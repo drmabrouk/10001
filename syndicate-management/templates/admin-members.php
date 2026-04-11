@@ -112,7 +112,7 @@ if ($import_results) {
         <h3 style="margin-top:0; color:var(--sm-primary-color); font-weight: 800;">استيراد الأعضاء الذكي (Excel / XLSX / CSV)</h3>
         <p style="font-size: 13px; color: #64748b; margin-bottom: 20px; line-height: 1.6;">
             يرجى اختيار ملف Excel يحتوي على بيانات الأعضاء. يدعم النظام الاستيراد المباشر مع دمج البيانات والتحقق التلقائي من الخيارات.<br>
-            <strong style="color:var(--sm-dark-color);">ترتيب الأعمدة المطلوب (A-Z):</strong> الاسم، رقم القيد، الرقم القومي، فرع القيد، الدرجة العلمية، القسم، تاريخ المؤهل، رقم العضوية، تاريخ البدء، مديونية العضوية، الرتبة، التخصص، رقم الترخيص، تاريخ الترخيص، مديونية الترخيص، اسم المنشأة، رقم المنشأة، فئة المنشأة، تاريخ منشأة، مديونية منشأة، البريد، الهاتف، محافظة الإقامة، المدينة، العنوان، ملاحظات.
+            <strong style="color:var(--sm-dark-color);">ترتيب الأعمدة المطلوب (A-Z):</strong> الاسم، رقم القيد، الرقم القومي، فرع القيد، الدرجة العلمية، القسم، تاريخ المؤهل، رقم العضوية، تاريخ البدء، مديونية العضوية، الرتبة، التخصص، البريد، الهاتف، محافظة الإقامة، المدينة، العنوان، ملاحظات.
         </p>
 
         <div style="display: flex; gap: 15px; align-items: center; background: #fff; padding: 20px; border-radius: 10px; border: 1px solid #e2e8f0;">
@@ -148,7 +148,6 @@ if ($import_results) {
                     <th>التخصص</th>
                     <th>الفرع</th>
                     <th>رقم العضوية</th>
-                    <th>المبلغ المستحق</th>
                     <th>الإجراءات</th>
                 </tr>
             </thead>
@@ -167,18 +166,13 @@ if ($import_results) {
                     'offset' => $offset
                 ));
 
-                if (!empty($members)) {
-                    SM_Finance::prefetch_data(array_map(function($m) { return $m->id; }, $members));
-                }
-
                 if (empty($members)): ?>
-                    <tr><td colspan="9" style="padding: 15px; text-align: center;">لا يوجد أعضاء يطابقون البحث.</td></tr>
+                    <tr><td colspan="8" style="padding: 15px; text-align: center;">لا يوجد أعضاء يطابقون البحث.</td></tr>
                 <?php else:
                     $grades = SM_Settings::get_professional_grades();
                     $specs = SM_Settings::get_specializations();
                     $statuses = SM_Settings::get_membership_statuses();
                     foreach ($members as $member):
-                        $finance = SM_Finance::calculate_member_dues($member);
                         $target_user = $member->wp_user_id ? get_userdata($member->wp_user_id) : false;
                         $member_is_admin_role = $target_user && !empty($target_user->roles) && array_intersect($target_user->roles, ['administrator', 'sm_general_officer', 'sm_branch_officer']);
 
@@ -197,7 +191,6 @@ if ($import_results) {
                             <td><?php echo $member_is_admin_role ? '---' : esc_html($specs[$member->specialization] ?? $member->specialization); ?></td>
                             <td><?php echo esc_html(SM_Settings::get_branch_name($member->governorate)); ?></td>
                             <td><?php echo $member_is_admin_role ? '---' : esc_html($member->membership_number); ?></td>
-                            <td style="font-weight:700; color:<?php echo $finance['balance'] > 0 ? '#e53e3e' : '#38a169'; ?>;"><?php echo number_format($finance['balance'], 2); ?></td>
                             <td>
                                 <div style="display: flex; gap: 5px; justify-content: flex-end;">
                                     <?php if (!$is_deleted_view): ?>

@@ -24,7 +24,6 @@ if ($member) {
     $req->specialization = $member->specialization;
     $req->phone = $member->phone;
     $req->email = $member->email;
-    $req->facility_name = $member->facility_name;
 }
 
 $syndicate = SM_Settings::get_syndicate_info();
@@ -149,8 +148,7 @@ $field_labels['cust_branch'] = 'فرع العميل';
             'specialization' => ['label' => 'التخصص', 'value' => SM_Settings::get_specializations()[$req->specialization] ?? $req->specialization],
             'phone' => ['label' => 'رقم الهاتف', 'value' => $req->phone],
             'email' => ['label' => 'البريد الإلكتروني', 'value' => $req->email],
-            'governorate' => ['label' => 'الفرع', 'value' => SM_Settings::get_governorates()[$req->governorate] ?? $req->governorate],
-            'facility_name' => ['label' => 'اسم المنشأة', 'value' => $req->facility_name]
+            'governorate' => ['label' => 'الفرع', 'value' => SM_Settings::get_governorates()[$req->governorate] ?? $req->governorate]
         ];
 
         foreach ($pFields as $fKey) {

@@ -7,7 +7,6 @@ $is_member = !current_user_can('sm_branch_access') && !current_user_can('sm_full
 
 $categories = array(
     'inquiry' => array('label' => 'استفسار عام', 'color' => '#EBF8FF', 'text' => '#3182CE'),
-    'finance' => array('label' => 'مشكلة مالية', 'color' => '#FEF3C7', 'text' => '#B45309'),
     'technical' => array('label' => 'دعم فني', 'color' => '#F0FDF4', 'text' => '#15803D'),
     'membership' => array('label' => 'تجديد عضوية', 'color' => '#F5F3FF', 'text' => '#6D28D9'),
     'other' => array('label' => 'أخرى', 'color' => '#F1F5F9', 'text' => '#475569')
